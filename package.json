@@ -1,0 +1,25 @@
+{
+  "name": "el-observatorio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio web full stack de El Observatorio Centro Cultural (Santiago del Estero) e inspirado en el ciclo Cinema Moloko.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:seed": "node database/seed.js",
+    "db:reset": "node database/seed.js --reset"
+  },
+  "keywords": [
+    "centro-cultural",
+    "cinema-moloko",
+    "santiago-del-estero"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "sqlite3": "^6.0.1"
+  }
+}

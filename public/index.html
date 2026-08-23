@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El Observatorio Centro Cultural — Cinema Moloko | Santiago del Estero</title>
+  <meta name="description" content="El Observatorio es un centro cultural independiente y autogestivo de Santiago del Estero. Cine, música, teatro, talleres y encuentros. Conocé Cinema Moloko y reservá tu lugar.">
+  <meta name="theme-color" content="#0b0910">
+
+  <!-- Open Graph: cómo se ve el enlace al compartirlo en redes -->
+  <meta property="og:title" content="El Observatorio Centro Cultural — Cinema Moloko">
+  <meta property="og:description" content="Cine, música, teatro y encuentros culturales en Santiago del Estero.">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="site-header" id="siteHeader">
+    <div class="container">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Centro Cultural</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú">
+        <span></span>
+      </button>
+
+      <nav class="nav" id="mainNav" aria-label="Navegación principal">
+        <a href="/" aria-current="page">Inicio</a>
+        <a href="/#nosotros">Nosotros</a>
+        <a href="/#moloko">Cinema Moloko</a>
+        <a href="/eventos.html">Eventos</a>
+        <a href="/contacto.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+
+    <!-- ============================= HERO ============================= -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <p class="eyebrow">Santiago del Estero, Argentina</p>
+
+        <h1 class="title-xl hero__title">
+          Un lugar donde el cine
+          <span>se comparte</span>
+        </h1>
+
+        <!-- Este texto se vuelve editable desde el panel en la Etapa 6.
+             Fuente: nota de El Liberal (marzo 2024). -->
+        <p class="lead" data-content="home_intro">
+          El Observatorio es un espacio cultural independiente y autogestivo que se
+          sostiene con el aporte de sus socios. Programamos ciclos de cine, música en
+          vivo, teatro, danza, talleres y encuentros para juntarnos alrededor de una
+          pantalla, una mesa y una charla.
+        </p>
+
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/eventos.html">Ver eventos</a>
+          <a class="btn btn--ghost" href="/eventos.html#reservar">Reservar lugar</a>
+          <a class="btn btn--ghost" href="/contacto.html#ubicacion">Cómo llegar</a>
+        </div>
+
+        <div class="hero__meta">
+          <span><strong>Av. Independencia 1665</strong> · Santiago del Estero</span>
+          <span>Entrada a <strong>precios populares</strong></span>
+          <span><strong>Club Cultural del Obse</strong> · beneficios para socios</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= SOBRE NOSOTROS ========================= -->
+    <section class="section" id="nosotros">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Sobre nosotros</p>
+          <h2 class="title-lg">Cultura autogestiva, puertas abiertas</h2>
+          <p class="lead" data-content="about_center">
+            Somos un centro cultural independiente de Santiago del Estero. No dependemos
+            de una programación oficial: lo que pasa acá lo arma la gente que viene. Por
+            eso las actividades conviven sin jerarquías — un taller de teatro puede
+            terminar en una proyección, y una feria puede seguir con música en vivo.
+          </p>
+        </div>
+
+        <div class="tiles">
+          <article class="tile reveal">
+            <h3>Ciclos de cine</h3>
+            <p>Proyecciones abiertas al público, con charla después de la función.</p>
+          </article>
+          <article class="tile reveal">
+            <h3>Música en vivo</h3>
+            <p>Fechas de bandas y solistas de la escena santiagueña.</p>
+          </article>
+          <article class="tile reveal">
+            <h3>Teatro y danza</h3>
+            <p>Obras, ensayos abiertos y talleres para jóvenes y adolescentes.</p>
+          </article>
+          <article class="tile reveal">
+            <h3>Talleres</h3>
+            <p>Operación técnica de radio y streaming, sahumerios artesanales y más.</p>
+          </article>
+          <article class="tile reveal">
+            <h3>Café literario</h3>
+            <p>Lecturas, biblioteca y encuentros de construcción de relatos en familia.</p>
+          </article>
+          <article class="tile reveal">
+            <h3>Ferias y gastronomía</h3>
+            <p>Puestos de emprendedores y cocina para acompañar la noche.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= CINEMA MOLOKO ======================== -->
+    <section class="section" id="moloko">
+      <div class="container moloko">
+        <div class="moloko__visual reveal">
+          <!-- TODO: reemplazar por una foto oficial de una función de Cinema Moloko.
+               Mientras tanto se usa una imagen de ejemplo generada, sin personas. -->
+          <img src="/assets/moloko-placeholder.svg"
+               alt="Ilustración de una sala a oscuras con una pantalla iluminada">
+        </div>
+
+        <div class="reveal">
+          <p class="eyebrow">La actividad insignia</p>
+          <h2 class="title-lg">Cinema Moloko</h2>
+
+          <p data-content="about_moloko">
+            Cinema Moloko es nuestro ciclo de cine: una noche para ver una película en
+            pantalla grande, comer algo, quedarse charlando y no salir corriendo cuando
+            terminan los créditos. Menos sala de cine comercial, más living compartido.
+          </p>
+
+          <ul class="feature-list">
+            <li>Una película por función, elegida y presentada antes de proyectarla.</li>
+            <li>Cocina y bebida disponibles durante toda la noche.</li>
+            <li>Charla abierta al final, para quien se quiera quedar.</li>
+            <li>Cupos limitados: conviene reservar el lugar con anticipación.</li>
+          </ul>
+
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/eventos.html?categoria=Cinema%20Moloko">Ver próximas funciones</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== PRÓXIMO EVENTO ========================== -->
+    <section class="section" id="proximo">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Próxima función</p>
+          <h2 class="title-lg">Lo que viene</h2>
+        </div>
+
+        <!-- En la Etapa 2 este bloque se completa con datos reales de
+             GET /api/events?status=upcoming&limit=1 -->
+        <div id="featuredEvent" class="reveal">
+          <div class="featured">
+            <div class="featured__media">
+              <img src="/assets/evento-placeholder.svg" alt="">
+            </div>
+            <div class="featured__body">
+              <span class="badge">Cinema Moloko</span>
+              <div class="featured__date" style="margin-top:.9rem">
+                Próximamente <small>fecha a confirmar</small>
+              </div>
+              <h3 class="title-lg" style="font-size:1.8rem">Agenda en preparación</h3>
+              <p class="text-muted">
+                Todavía no hay eventos cargados. A partir de la Etapa 2 este bloque
+                muestra automáticamente la próxima función publicada desde el panel
+                de administración.
+              </p>
+              <div class="btn-row" style="margin-top:1.25rem">
+                <a class="btn btn--ghost btn--sm" href="/eventos.html">Ver todos los eventos</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================== LLAMADO FINAL ======================= -->
+    <section class="section section--tight">
+      <div class="container">
+        <div class="cta-band reveal">
+          <p class="eyebrow" style="justify-content:center">Te esperamos</p>
+          <h2 class="title-lg">Guardá tu lugar en la próxima función</h2>
+          <p class="lead">
+            La capacidad de la sala es limitada. Reservá desde la web y te guardamos
+            la butaca hasta el horario de la función.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/eventos.html">Reservar lugar</a>
+            <a class="btn btn--ghost" href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener">Seguirnos en Instagram</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================ FOOTER ============================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <span>
+              <span class="brand__name">El Observatorio</span>
+              <span class="brand__sub">Centro Cultural</span>
+            </span>
+          </a>
+          <p class="text-muted" style="margin-top:1rem;font-size:.92rem;max-width:38ch">
+            Espacio cultural independiente y autogestivo de Santiago del Estero.
+          </p>
+
+          <div class="social-row">
+            <a href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener" aria-label="Instagram de Cinema Moloko">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>
+              </svg>
+            </a>
+            <a href="https://www.facebook.com/elobservatoriocc" target="_blank" rel="noopener" aria-label="Facebook de El Observatorio">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.29-.04-1.27-.12-2.41-.12-2.38 0-4.01 1.45-4.01 4.12v2.3H7.6V13h2.68v8h3.22z"/>
+              </svg>
+            </a>
+            <a href="https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z" target="_blank" rel="noopener" aria-label="Ubicación en Google Maps">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
+                <circle cx="12" cy="10" r="2.6"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h4>Navegación</h4>
+          <ul class="footer-links">
+            <li><a href="/#nosotros">Sobre nosotros</a></li>
+            <li><a href="/#moloko">Cinema Moloko</a></li>
+            <li><a href="/eventos.html">Eventos</a></li>
+            <li><a href="/contacto.html">Contacto y ubicación</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Dónde estamos</h4>
+          <ul class="footer-links">
+            <li data-content="address">Av. Independencia 1665</li>
+            <li>Santiago del Estero, Argentina</li>
+            <li data-content="phone"><a href="https://wa.me/5493856151122" target="_blank" rel="noopener">WhatsApp +54 9 3856 15-1122</a></li>
+            <li><span class="pending">Horarios a confirmar</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
+        <span>Sitio en construcción · Etapa 2 de 6</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>

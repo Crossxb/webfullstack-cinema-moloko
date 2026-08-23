@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Imagen de ejemplo para un evento">
+  <!-- IMAGEN DE EJEMPLO — se usa cuando un evento no tiene imagen cargada -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#23202e"/>
+      <stop offset="1" stop-color="#12101a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#g)"/>
+
+  <!-- Perforaciones de película -->
+  <g fill="#0b0910" opacity="0.85">
+    <g>
+      <rect x="16" y="30"  width="34" height="52" rx="7"/>
+      <rect x="16" y="112" width="34" height="52" rx="7"/>
+      <rect x="16" y="194" width="34" height="52" rx="7"/>
+      <rect x="16" y="276" width="34" height="52" rx="7"/>
+      <rect x="16" y="358" width="34" height="52" rx="7"/>
+      <rect x="16" y="440" width="34" height="52" rx="7"/>
+      <rect x="16" y="522" width="34" height="52" rx="7"/>
+    </g>
+    <g transform="translate(734,0)">
+      <rect x="16" y="30"  width="34" height="52" rx="7"/>
+      <rect x="16" y="112" width="34" height="52" rx="7"/>
+      <rect x="16" y="194" width="34" height="52" rx="7"/>
+      <rect x="16" y="276" width="34" height="52" rx="7"/>
+      <rect x="16" y="358" width="34" height="52" rx="7"/>
+      <rect x="16" y="440" width="34" height="52" rx="7"/>
+      <rect x="16" y="522" width="34" height="52" rx="7"/>
+    </g>
+  </g>
+
+  <circle cx="400" cy="280" r="86" fill="none" stroke="#f0a92b" stroke-width="6" opacity="0.5"/>
+  <path d="M378 240 L444 280 L378 320 Z" fill="#f0a92b" opacity="0.65"/>
+
+  <text x="400" y="416" text-anchor="middle" font-family="Arial, sans-serif"
+        font-size="20" letter-spacing="5" fill="#a89fb3" opacity="0.6">SIN IMAGEN CARGADA</text>
+</svg>

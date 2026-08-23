@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evento — El Observatorio Centro Cultural</title>
+  <meta name="description" content="Detalle de la actividad en El Observatorio Centro Cultural, Santiago del Estero.">
+  <meta name="theme-color" content="#0b0910">
+  <!-- Esta página se arma con los datos de un evento puntual, así que no
+       tiene sentido que los buscadores la indexen sin id. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Centro Cultural</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú">
+        <span></span>
+      </button>
+      <nav class="nav" id="mainNav" aria-label="Navegación principal">
+        <a href="/">Inicio</a>
+        <a href="/#nosotros">Nosotros</a>
+        <a href="/#moloko">Cinema Moloko</a>
+        <a href="/eventos.html" aria-current="page">Eventos</a>
+        <a href="/contacto.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="section">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Ruta de navegación">
+          <a href="/">Inicio</a>
+          <span aria-hidden="true">/</span>
+          <a href="/eventos.html">Eventos</a>
+          <span aria-hidden="true">/</span>
+          <span id="crumbTitle">Cargando...</span>
+        </nav>
+
+        <!-- evento.js reemplaza todo el contenido de este contenedor -->
+        <div id="eventDetail" aria-busy="true">
+          <div class="skeleton" style="min-height:340px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="border:0;padding-top:0">
+        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
+        <span><a href="/eventos.html">Ver todos los eventos</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/evento.js"></script>
+</body>
+</html>

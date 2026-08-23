@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eventos — El Observatorio Centro Cultural</title>
+  <meta name="description" content="Próximas funciones de Cinema Moloko y actividades de El Observatorio Centro Cultural en Santiago del Estero.">
+  <meta name="theme-color" content="#0b0910">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Centro Cultural</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú">
+        <span></span>
+      </button>
+      <nav class="nav" id="mainNav" aria-label="Navegación principal">
+        <a href="/">Inicio</a>
+        <a href="/#nosotros">Nosotros</a>
+        <a href="/#moloko">Cinema Moloko</a>
+        <a href="/eventos.html" aria-current="page">Eventos</a>
+        <a href="/contacto.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="section">
+      <div class="container">
+
+        <div class="section-head">
+          <p class="eyebrow">Agenda</p>
+          <h1 class="title-xl" style="font-size:clamp(2.4rem,6vw,4rem)">Eventos</h1>
+          <p class="lead">
+            Funciones de Cinema Moloko, música, teatro, talleres y ferias.
+            Los cupos son limitados: conviene reservar con anticipación.
+          </p>
+        </div>
+
+        <!-- Aviso de datos de ejemplo. El JS lo muestra solo si la API
+             devuelve algún evento marcado como is_sample. -->
+        <div class="sample-banner" id="sampleBanner" hidden>
+          <span aria-hidden="true">●</span>
+          <span>
+            <strong>Hay eventos de ejemplo en el listado.</strong>
+            Son datos de prueba cargados con <code>npm run db:seed</code> para verificar
+            el funcionamiento del sitio. No corresponden a la programación real de
+            El Observatorio.
+          </span>
+        </div>
+
+        <!-- Filtros. El formulario funciona sin JavaScript recargando la
+             página; con JS activado filtramos con fetch, sin recargar. -->
+        <form class="filters" id="filtersForm" role="search">
+          <div class="field">
+            <label for="filterCategory">Categoría</label>
+            <select class="select" id="filterCategory" name="categoria">
+              <option value="">Todas</option>
+              <!-- El resto de las opciones las carga eventos.js
+                   desde /api/events/meta/options -->
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filterStatus">Estado</label>
+            <select class="select" id="filterStatus" name="estado">
+              <option value="">Todos</option>
+              <option value="upcoming">Próximos</option>
+              <option value="finished">Finalizados</option>
+              <option value="cancelled">Cancelados</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filterSearch">Buscar</label>
+            <input class="input" type="search" id="filterSearch" name="buscar"
+                   placeholder="Título o descripción" maxlength="80">
+          </div>
+
+          <div class="filters__actions">
+            <button class="btn btn--primary btn--sm" type="submit">Filtrar</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="filtersClear">Limpiar</button>
+          </div>
+        </form>
+
+        <p class="results-count" id="resultsCount" role="status" aria-live="polite"></p>
+
+        <!-- Acá eventos.js dibuja las tarjetas, el estado vacío o el error. -->
+        <div id="eventsGrid" class="events-grid"></div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="border:0;padding-top:0">
+        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
+        <span><a href="/">Volver al inicio</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/eventos.js"></script>
+</body>
+</html>
