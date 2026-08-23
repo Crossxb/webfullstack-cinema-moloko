@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resumen — Panel de El Observatorio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0910">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="admin">
+
+  <!-- Barra superior: solo aparece en pantallas chicas -->
+  <div class="admin-topbar">
+    <button class="nav-toggle" id="sidebarToggle" aria-expanded="false" aria-controls="adminSidebar" aria-label="Abrir menú">
+      <span></span>
+    </button>
+    <a class="brand" href="/admin/index.html">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span><span class="brand__name">Panel</span></span>
+    </a>
+    <button class="btn btn--ghost btn--icon" type="button" id="logoutBtnMobile">Salir</button>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <a class="brand" href="/admin/index.html">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Panel privado</span>
+        </span>
+      </a>
+
+      <p class="admin-sidebar__label">Gestión</p>
+      <nav class="admin-nav" aria-label="Secciones del panel">
+        <a href="/admin/index.html" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          Resumen
+        </a>
+        <a href="/admin/eventos.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          Eventos
+        </a>
+        <a href="/admin/reservas.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M12 8v1M12 12v1M12 16v1"/></svg>
+          Reservas
+        </a>
+      </nav>
+
+      <p class="admin-sidebar__label">Sitio</p>
+      <nav class="admin-nav" aria-label="Enlaces externos">
+        <a href="/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          Ver el sitio público
+        </a>
+      </nav>
+
+      <div class="admin-sidebar__footer">
+        <div class="admin-user">
+          <span class="admin-user__avatar" data-admin-initial aria-hidden="true">·</span>
+          <span class="admin-user__info">
+            <span class="admin-user__name" data-admin-name>Cargando...</span>
+            <span class="admin-user__mail" data-admin-email></span>
+          </span>
+        </div>
+        <button class="btn btn--ghost btn--block btn--sm" type="button" id="logoutBtn">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-head">
+        <div>
+          <h1>Resumen</h1>
+          <p>Cómo viene la programación y las reservas.</p>
+        </div>
+        <div class="admin-head__actions">
+          <a class="btn btn--ghost btn--sm" href="/admin/eventos.html">Gestionar eventos</a>
+          <a class="btn btn--primary btn--sm" href="/admin/eventos.html?nuevo=1">Nuevo evento</a>
+        </div>
+      </div>
+
+      <!-- dashboard.js completa todo lo que sigue -->
+      <div class="stat-grid" id="statGrid">
+        <div class="stat"><span class="stat__label">Cargando</span><span class="stat__value">·</span></div>
+      </div>
+
+      <div class="panel-grid">
+        <section class="panel">
+          <div class="panel__head">
+            <h2>Próximos eventos</h2>
+            <a class="btn btn--ghost btn--icon" href="/admin/eventos.html?estado=upcoming">Ver todos</a>
+          </div>
+          <ul class="mini-list" id="upcomingList"><li>Cargando...</li></ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <h2>Reservas recientes</h2>
+            <a class="btn btn--ghost btn--icon" href="/admin/reservas.html">Ver todas</a>
+          </div>
+          <ul class="mini-list" id="recentList"><li>Cargando...</li></ul>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Eventos con poca disponibilidad</h2>
+          <span class="text-muted" style="font-size:.82rem">15% de cupo o menos</span>
+        </div>
+        <ul class="mini-list" id="lowList"><li>Cargando...</li></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de confirmación, compartido por todo el panel -->
+  <div class="modal" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal__box modal__box--sm">
+      <div class="modal__head">
+        <div>
+          <h2 id="confirmTitle" data-confirm-title>¿Confirmás?</h2>
+          <p data-confirm-message></p>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-confirm-cancel>Cancelar</button>
+        <button class="btn btn--primary" type="button" data-confirm-accept>Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/admin/js/admin-core.js"></script>
+  <script src="/admin/js/dashboard.js"></script>
+</body>
+</html>

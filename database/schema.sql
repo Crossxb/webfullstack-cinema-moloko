@@ -154,7 +154,28 @@ CREATE TABLE IF NOT EXISTS site_content (
 );
 
 
--- =========================== 5. TRIGGERS ====================================
+-- ============================ 5. SESSIONS ===================================
+-- Sesiones del panel administrativo (Etapa 4).
+--
+-- express-session, si no le decís dónde guardar, usa memoria: las sesiones se
+-- pierden en cada reinicio (te desloguea cada vez que guardás un archivo con
+-- npm run dev) y además el propio paquete avisa que pierde memoria con el
+-- tiempo. Guardándolas acá el problema desaparece y no hace falta instalar
+-- ningún paquete extra. El código que la usa está en src/services/sessionStore.js.
+--
+-- Ojo: acá NO se guarda ninguna contraseña. Solo el id de sesión, a qué
+-- administrador corresponde y cuándo vence.
+CREATE TABLE IF NOT EXISTS sessions (
+  sid        TEXT    PRIMARY KEY,
+  data       TEXT    NOT NULL,
+  expires_at INTEGER NOT NULL,          -- milisegundos desde 1970 (Date.now)
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
+
+
+-- =========================== 6. TRIGGERS ====================================
 -- Mantienen updated_at al día sin que haya que acordarse en cada UPDATE.
 -- La condición WHEN evita que el trigger se dispare por su propia escritura.
 

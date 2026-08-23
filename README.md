@@ -3,7 +3,7 @@
 Sitio web full stack para **El Observatorio Centro Cultural** (Santiago del Estero,
 Argentina), con foco en su ciclo de cine **Cinema Moloko**.
 
-> Estado del proyecto: **Etapa 3 de 6 completada.**
+> Estado del proyecto: **Etapa 4 de 6 completada.**
 > El README definitivo se escribe en la Etapa 6.
 
 ---
@@ -15,8 +15,14 @@ Argentina), con foco en su ciclo de cine **Cinema Moloko**.
 | Frontend | HTML5, CSS3, JavaScript vanilla (sin frameworks) |
 | Backend | Node.js + Express.js |
 | Base de datos | SQLite (paquete `sqlite3`) |
-| Autenticación | bcrypt + express-session *(Etapa 4)* |
+| Autenticación | `bcryptjs` + `express-session` |
 | Configuración | dotenv |
+
+> **Por qué `bcryptjs` y no `bcrypt`:** los dos hacen exactamente lo mismo y el
+> hash es intercambiable. `bcrypt` se compila con código nativo, lo que en
+> Windows suele pedir herramientas de compilación que no vienen instaladas.
+> `bcryptjs` es JavaScript puro: `npm install` y listo. Es un poco más lento,
+> pero en un login que se usa unas pocas veces por día no se nota.
 
 ---
 
@@ -43,11 +49,15 @@ copy .env.example .env      # Windows (CMD)
 # 4. Cargar los datos de ejemplo en la base
 npm run db:seed
 
-# 5. Levantar el servidor
+# 5. Crear el usuario del panel administrativo
+npm run create-admin
+
+# 6. Levantar el servidor
 npm start
 ```
 
-Después abrí <http://localhost:3000> en el navegador.
+Después abrí <http://localhost:3000> en el navegador, y el panel en
+<http://localhost:3000/admin/login.html>.
 
 ### Scripts disponibles
 
@@ -56,7 +66,9 @@ Después abrí <http://localhost:3000> en el navegador.
 | `npm start` | Levanta el servidor |
 | `npm run dev` | Igual, pero se reinicia solo al guardar un archivo |
 | `npm run db:seed` | Repone los eventos de ejemplo, sin tocar lo que hayas cargado vos |
-| `npm run db:reset` | Vacía **todas** las tablas y vuelve a cargar los datos de ejemplo |
+| `npm run db:reset` | Vacía eventos, reservas y textos, y recarga los ejemplos. **No borra los administradores.** |
+| `npm run db:reset -- --include-admins` | Además borra los usuarios del panel y sus sesiones |
+| `npm run create-admin` | Crea un usuario del panel (pregunta por la terminal) |
 
 Para detener el servidor: **Ctrl + C**.
 
@@ -70,27 +82,43 @@ webfullstack-cinema-moloko/
 ├── .env.example          Plantilla de variables de entorno
 ├── .gitignore            Qué NO se sube a git (.env, node_modules, la base)
 ├── server.js             Punto de entrada: prepara la base y levanta el servidor
+├── scripts/
+│   └── create-admin.js   Crea usuarios del panel desde la terminal
 ├── database/
 │   ├── database.js       Conexión a SQLite + run/get/all con promesas + transacciones
 │   ├── migrations.js     Actualiza bases creadas con un esquema anterior
-│   ├── schema.sql        Las 4 tablas, índices y triggers
+│   ├── schema.sql        Las 5 tablas, índices y triggers
 │   ├── seed.js           Datos iniciales (eventos de ejemplo + textos del sitio)
 │   └── observatorio.db   La base en sí (la crea Node; está ignorada en git)
 ├── src/
-│   ├── app.js            Configuración de Express (middlewares y rutas)
+│   ├── app.js            Configuración de Express (middlewares, sesión y rutas)
 │   ├── routes/
 │   │   ├── index.js              Router principal de /api
 │   │   ├── eventRoutes.js        Rutas públicas de eventos
-│   │   └── reservationRoutes.js  Rutas públicas de reservas
+│   │   ├── reservationRoutes.js  Rutas públicas de reservas
+│   │   ├── authRoutes.js         Login, logout y "¿hay sesión?"
+│   │   └── adminRoutes.js        Todo /api/admin, detrás del candado
 │   ├── controllers/
-│   │   ├── eventController.js        Valida y responde /api/events
-│   │   └── reservationController.js  Valida y responde /api/reservations
+│   │   ├── eventController.js            /api/events
+│   │   ├── reservationController.js      /api/reservations
+│   │   ├── authController.js             /api/auth
+│   │   ├── adminController.js            Resumen del panel
+│   │   ├── adminEventController.js       CRUD de eventos
+│   │   └── adminReservationController.js Moderación de reservas
 │   ├── services/
 │   │   ├── eventService.js       Único archivo que escribe SQL sobre eventos
-│   │   └── reservationService.js Reserva atómica y descuento de cupos
+│   │   ├── reservationService.js Reserva atómica y descuento de cupos
+│   │   ├── adminService.js       Usuarios del panel (bcrypt vive acá)
+│   │   └── sessionStore.js       Guarda las sesiones en SQLite
+│   ├── validators/
+│   │   ├── authValidator.js         Datos del login
+│   │   ├── eventValidator.js        Datos de un evento
+│   │   └── reservationValidator.js  Datos de una reserva
 │   ├── middleware/
 │   │   ├── errorHandler.js   404 y errores
-│   │   └── rateLimit.js      Tope de pedidos por IP
+│   │   ├── rateLimit.js      Tope de pedidos por IP
+│   │   ├── requireAuth.js    El candado del panel
+│   │   └── loginThrottle.js  Freno anti fuerza bruta
 │   └── utils/
 │       ├── config.js         Lectura del .env
 │       ├── constants.js      Categorías, estados y reglas del formulario
@@ -104,34 +132,45 @@ webfullstack-cinema-moloko/
 │   ├── evento.html       Detalle de un evento + formulario de reserva
 │   ├── contacto.html     Contacto y ubicación (se completa en Etapa 6)
 │   ├── 404.html
-│   ├── css/styles.css    Hoja de estilos única
+│   ├── css/styles.css    Hoja de estilos del sitio público
 │   ├── js/
 │   │   ├── main.js       Común a todas las páginas + utilidades (window.App)
 │   │   ├── home.js       Completa "Próxima función" en la portada
 │   │   ├── eventos.js    Listado con filtros
 │   │   └── evento.js     Detalle, formulario de reserva y confirmación
 │   ├── assets/           Imágenes del sitio
-│   └── admin/            Panel privado (Etapas 4 y 5)
+│   └── admin/            Panel privado
+│       ├── login.html    Pantalla de ingreso
+│       ├── index.html    Resumen
+│       ├── eventos.html  Alta, baja y modificación de eventos
+│       ├── reservas.html Consulta y moderación de reservas
+│       ├── css/admin.css Estilos del panel (reutiliza las variables de styles.css)
+│       └── js/
+│           ├── admin-core.js  Sesión, avisos, modales, formularios
+│           ├── login.js
+│           ├── dashboard.js
+│           ├── eventos.js
+│           └── reservas.js
 └── uploads/              Imágenes subidas desde el panel (Etapa 5)
 ```
 
 ### Cómo se relacionan las capas
 
 ```
-navegador  ->  routes  ->  controllers  ->  services  ->  database  ->  SQLite
-             (qué URL)   (valida y      (escribe el    (abre la
-                          responde)      SQL)           conexión)
+navegador -> routes -> [middleware] -> controllers -> [validators] -> services -> database -> SQLite
+           (qué URL)   (¿hay sesión?) (coordina)     (¿los datos     (escribe    (abre la
+                                                      sirven?)        el SQL)     conexión)
 ```
 
-Cada capa solo conoce a la de al lado. El controlador nunca escribe SQL y el
-servicio nunca sabe que existe una petición HTTP. Si mañana cambiamos de base de
-datos, se reescribe `services/` y nada más.
+Cada capa solo conoce a la de al lado. El controlador nunca escribe SQL ni
+valida a mano, y el servicio nunca sabe que existe una petición HTTP. Si mañana
+cambiamos de base de datos, se reescribe `services/` y nada más.
 
 ---
 
 ## Base de datos
 
-Cuatro tablas, definidas en `database/schema.sql`:
+Cinco tablas, definidas en `database/schema.sql`:
 
 | Tabla | Para qué | Etapa en que se usa |
 |---|---|---|
@@ -139,6 +178,7 @@ Cuatro tablas, definidas en `database/schema.sql`:
 | `events` | Eventos y funciones | 2 |
 | `reservations` | Reservas del público, con `event_id` apuntando a `events` | 3 |
 | `site_content` | Textos y datos editables del sitio (clave / valor) | 6 |
+| `sessions` | Sesiones abiertas del panel (solo el id de sesión y a qué admin corresponde) | 4 |
 
 Detalles importantes:
 
@@ -201,8 +241,46 @@ borres la base ni que corras `npm run db:reset`.**
 | GET | `/api/reservations/meta/rules` | Límites del formulario (tope de personas, largos máximos) |
 
 No existe ninguna ruta pública que liste **todas** las reservas: eso expondría
-nombres, correos y teléfonos de todo el mundo. El listado completo va a estar en
-`/api/admin/reservations` a partir de la Etapa 5, detrás del inicio de sesión.
+nombres, correos y teléfonos de todo el mundo. El listado completo está en
+`/api/admin/reservations`, detrás del inicio de sesión.
+
+### Autenticación
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| POST | `/api/auth/login` | Recibe correo y contraseña; si son correctos, abre la sesión |
+| POST | `/api/auth/logout` | Cierra la sesión y borra la cookie |
+| GET | `/api/auth/me` | Responde `{ authenticated: true/false }` y, si hay sesión, nombre, correo y rol |
+
+`/api/auth/me` devuelve **200 siempre**, con `authenticated` en true o false. No
+tener sesión no es un error: es justo lo que la página necesita preguntar antes
+de decidir si muestra el panel o manda al login.
+
+**No hay ninguna ruta para registrar administradores.** Si existiera un
+`/api/auth/register`, cualquiera podría darse de alta y entrar. Los usuarios se
+crean desde la terminal con `npm run create-admin`.
+
+### Panel administrativo (todas exigen sesión)
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/admin/summary` | Números del resumen |
+| GET | `/api/admin/meta/options` | Categorías y estados válidos |
+| GET | `/api/admin/events` | Listado con cantidad de reservas de cada evento |
+| POST | `/api/admin/events` | Crea un evento |
+| GET | `/api/admin/events/:id` | Un evento con su cantidad de reservas |
+| PUT | `/api/admin/events/:id` | Modifica un evento |
+| DELETE | `/api/admin/events/:id` | Borra un evento **solo si no tiene reservas** |
+| GET | `/api/admin/reservations` | Listado paginado, con filtros por evento, estado y búsqueda |
+| GET | `/api/admin/reservations/:id` | Una reserva con todos sus datos |
+| PATCH | `/api/admin/reservations/:id/status` | Cambia el estado y ajusta los cupos |
+
+Sin sesión, todas responden **401** con `{ ok: false, code: "UNAUTHORIZED" }`.
+
+Las páginas del panel (`/admin/index.html`, `/admin/eventos.html`,
+`/admin/reservas.html`) responden **302** hacia
+`/admin/login.html?next=...` cuando no hay sesión. Solo `/admin/login.html` es
+pública.
 
 ### `POST /api/reservations`
 
@@ -296,11 +374,77 @@ Error:
 ### Endpoints previstos para etapas siguientes
 
 ```
-Etapa 4   POST   /api/auth/login · POST /api/auth/logout · GET /api/auth/me
-Etapa 5   POST   /api/admin/events · PUT /api/admin/events/:id · DELETE /api/admin/events/:id
-          GET    /api/admin/reservations · PUT /api/admin/reservations/:id
+Etapa 5   POST   /api/admin/events/:id/image   (subida de archivos con multer)
 Etapa 6   GET    /api/site-content · PUT /api/admin/site-content
 ```
+
+---
+
+## El panel administrativo
+
+### El primer administrador
+
+No se crea solo, ni hay una contraseña por defecto escrita en el código. Se crea
+a mano, desde la terminal del servidor:
+
+```bash
+npm run create-admin
+```
+
+Pregunta nombre, correo y contraseña. **La contraseña se escribe tapada** (se ven
+asteriscos), se pide dos veces para evitar errores de tipeo, y no queda en
+ningún archivo: lo único que se guarda en la base es su hash de bcrypt.
+
+Requisitos de la contraseña: al menos 10 caracteres, con alguna letra y algún
+número.
+
+Otras variantes del mismo script:
+
+```bash
+# Tomar los datos del .env (ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD)
+npm run create-admin -- --from-env
+
+# Ver quiénes existen (nunca muestra contraseñas)
+npm run create-admin -- --list
+
+# Cambiar la contraseña de alguien (cierra sus sesiones abiertas)
+npm run create-admin -- --reset-password correo@ejemplo.com
+
+# Sacarle el acceso sin borrar el registro
+npm run create-admin -- --deactivate correo@ejemplo.com
+```
+
+> Si usás `--from-env`, **borrá las tres variables del `.env` después de crear
+> el usuario**. Una contraseña escrita en un archivo es una contraseña que
+> alguien puede leer.
+
+Para cambiar las credenciales de prueba: `--reset-password` para la contraseña,
+`--deactivate` + `create-admin` para cambiar de cuenta. El script no deja
+desactivar al último administrador activo, así que no hay forma de quedarse
+afuera por accidente.
+
+### Cómo funciona la sesión
+
+```
+1. POST /api/auth/login con correo y contraseña
+2. bcrypt compara la contraseña con el hash guardado
+3. Si coincide -> el servidor guarda { adminId: 1 } en la tabla sessions
+                  y manda una cookie con SOLO un id de sesión aleatorio
+4. En cada pedido siguiente, el navegador manda esa cookie sola
+5. requireAuth busca la sesión y confirma que el admin siga activo
+```
+
+Lo importante: en el navegador **no queda nada**. Ni el correo, ni un token, ni
+un `logueado: true`. La cookie es `HttpOnly`, así que el JavaScript de la página
+ni siquiera puede leerla — y por lo tanto un script inyectado tampoco.
+
+Podés comprobarlo: abrí el panel, entrá a la consola del navegador y escribí
+`localStorage` (vacío) y `document.cookie` (cadena vacía).
+
+Las sesiones se guardan en la tabla `sessions` de SQLite, no en la memoria del
+proceso. Por eso reiniciar el servidor **no** te cierra la sesión, que es lo que
+pasaría con la configuración por defecto de `express-session` (que además avisa
+en consola que pierde memoria con el tiempo).
 
 ---
 
@@ -374,6 +518,49 @@ curl -X POST http://localhost:3000/api/reservations ^
 **8. Los cupos no se pueden sobrevender** — el evento 3 tiene 7 lugares. Si
 mandás 14 pedidos a la vez, tienen que entrar exactamente 7.
 
+**9. El panel exige sesión** — con el navegador cerrado (o en ventana privada),
+entrá a:
+
+```
+http://localhost:3000/admin/index.html    -> te manda al login
+http://localhost:3000/admin/eventos.html  -> te manda al login
+http://localhost:3000/api/admin/events    -> 401 en JSON
+```
+
+Solo `/admin/login.html` se abre sin sesión.
+
+**10. Login y logout** — entrá con tu usuario en
+`http://localhost:3000/admin/login.html`. Después:
+
+- Probá una contraseña incorrecta: tiene que decir *"Correo o contraseña
+  incorrectos"* — el mismo mensaje que con un correo inexistente.
+- Repetí 5 veces con la contraseña mal: al sexto intento te bloquea 15 minutos,
+  **incluso si escribís la contraseña correcta**. Para desbloquear mientras
+  probás, reiniciá el servidor: el conteo vive en memoria.
+- Ya adentro, tocá **Cerrar sesión** y volvé a `/admin/index.html`: te manda al
+  login otra vez.
+
+**11. Crear, editar y cancelar eventos** — en `/admin/eventos.html`:
+
+- **Nuevo evento** abre el formulario. Probá guardar con el título vacío: marca
+  los campos que faltan.
+- **Editar** un evento con reservas y bajarle la capacidad por debajo de los
+  lugares ya tomados: lo rechaza y dice cuál es el mínimo posible.
+- **Cancelar** un evento: deja de aceptar reservas, pero las que existen se
+  conservan (mirá `/admin/reservas.html`).
+- **Borrar** un evento con reservas: el botón aparece deshabilitado, y si lo
+  forzás por API responde 409 explicando que hay que cancelarlo.
+
+**12. Confirmar y cancelar reservas** — en `/admin/reservas.html`:
+
+- **Confirmar** una reserva: los cupos del evento **no** cambian (ya estaban
+  descontados desde que la persona reservó).
+- **Cancelar**: los cupos vuelven. Anotá el número antes y después.
+- Volvé a cancelar la misma reserva: responde *"La reserva ya está en estado
+  Cancelada"* y **los cupos no se devuelven de nuevo**.
+- **Reactivar** una reserva cancelada: vuelve a descontar. Si el evento se llenó
+  mientras tanto, lo rechaza y la reserva queda como estaba.
+
 ---
 
 ## Seguridad aplicada
@@ -408,6 +595,42 @@ mandás 14 pedidos a la vez, tienen que entrar exactamente 7.
   `POST /api/reservations` es una ruta pública que escribe en la base y sin
   freno un script podría llenarla de reservas falsas. Si molesta mientras
   probás, subí `max` en `src/routes/reservationRoutes.js`.
+
+### Seguridad del panel (Etapa 4)
+
+- **Contraseñas hasheadas con bcrypt**, costo 12. En la base solo hay una
+  cadena tipo `$2b$12$...`; la contraseña original no se guarda en ningún lado
+  y no hay forma de recuperarla, solo de cambiarla.
+- **Cookie `HttpOnly`**: el JavaScript de la página no puede leerla. Por eso no
+  hace falta guardar nada en `localStorage` — y no lo hacemos.
+- **Cookie `SameSite=Lax`**: no se manda cuando el pedido viene de otro sitio,
+  salvo al navegar. Es la defensa básica contra CSRF.
+- **Cookie `Secure` en producción**: con `NODE_ENV=production` la cookie solo
+  viaja por HTTPS. En desarrollo va en `false` porque si no, el navegador no la
+  guardaría en `http://localhost`.
+- **Se regenera el id de sesión al entrar** (`req.session.regenerate`). Evita la
+  "fijación de sesión": si alguien te hizo abrir la página con un id elegido por
+  él, ese id deja de servir en el momento en que iniciás sesión.
+- **Middleware antes de todo**: `adminRoutes.js` hace `router.use(requireAuthApi)`
+  en la primera línea. No hay forma de agregar una ruta abajo y olvidarse de
+  protegerla.
+- **La sesión se revalida en cada pedido**: se comprueba contra la base que el
+  administrador siga existiendo y activo. Si lo desactivás, su sesión abierta
+  deja de servir al instante.
+- **Freno anti fuerza bruta** (`src/middleware/loginThrottle.js`): 5 intentos
+  fallidos y se bloquea 15 minutos. Cuenta por IP **y** por correo al mismo
+  tiempo: la primera frena a quien prueba muchos correos, la segunda a quien
+  ataca una cuenta desde muchas IP.
+- **Mismo mensaje para todos los fallos**: "Correo o contraseña incorrectos",
+  tanto si el correo no existe como si la contraseña está mal. Distinguirlos le
+  regalaría a un atacante la lista de correos válidos.
+- **Mismo tiempo de respuesta**: cuando el correo no existe, igual se ejecuta
+  `bcrypt.compare` contra un hash falso. Sin eso, un login con correo
+  inexistente respondería al instante y uno con correo real tardaría ~340 ms:
+  midiendo esa diferencia se podría averiguar qué correos están registrados.
+- **Sin ruta de registro**: los usuarios se crean solo desde la terminal.
+- **En la tabla `sessions` no hay datos personales**: solo el id de sesión, el
+  `adminId` y la fecha de vencimiento.
 
 ### Cómo se evita la sobreventa
 
@@ -531,6 +754,6 @@ antes de publicar el sitio.
 - [x] **Etapa 1** — Estructura, Express, archivos estáticos y página de inicio.
 - [x] **Etapa 2** — SQLite, tablas, datos iniciales, API de eventos y listado en el frontend.
 - [x] **Etapa 3** — Sistema de reservas con validaciones y control de capacidad.
-- [ ] **Etapa 4** — Autenticación de administrador (bcrypt + express-session).
-- [ ] **Etapa 5** — Panel administrativo: CRUD de eventos y gestión de reservas.
+- [x] **Etapa 4** — Autenticación (bcrypt + express-session), CRUD de eventos y moderación de reservas.
+- [ ] **Etapa 5** — Subida de imágenes con multer y mejoras del panel.
 - [ ] **Etapa 6** — Edición del contenido general, responsive final y README completo.

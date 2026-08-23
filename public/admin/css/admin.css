@@ -1,0 +1,514 @@
+/* ==========================================================================
+   Panel administrativo — El Observatorio Centro Cultural
+   --------------------------------------------------------------------------
+   Este archivo se carga DESPUÉS de /css/styles.css y reutiliza sus variables
+   (colores, tipografías, radios). Así el panel se ve de la misma familia que
+   el sitio público sin repetir la paleta, y nada de lo de acá afecta a las
+   páginas públicas: ninguna de ellas carga este archivo.
+
+   Contenido:
+     1. Estructura general (barra lateral + contenido)
+     2. Barra lateral y navegación
+     3. Encabezado de página
+     4. Tarjetas de números
+     5. Tablas
+     6. Modales
+     7. Avisos flotantes
+     8. Login
+     9. Responsive
+   ========================================================================== */
+
+/* ======================= 1. ESTRUCTURA GENERAL =========================== */
+
+body.admin { background: var(--ink-900); }
+
+/* El halo del sitio público distrae en una pantalla de trabajo. */
+body.admin::before { display: none; }
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.admin-main {
+  min-width: 0; /* imprescindible para que las tablas anchas no rompan la grilla */
+  padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 4rem;
+}
+
+/* ==================== 2. BARRA LATERAL Y NAVEGACIÓN ====================== */
+
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.4rem 1rem;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--ink-800), var(--ink-900));
+}
+
+.admin-sidebar .brand { margin-bottom: 1.5rem; }
+
+.admin-sidebar__label {
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 0.75rem;
+  margin: 1rem 0 0.45rem;
+}
+
+.admin-nav { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.68rem 0.8rem;
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 0.93rem;
+  font-weight: 500;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.admin-nav a:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.admin-nav a[aria-current='page'] {
+  background: var(--amber-dim);
+  color: var(--amber-soft);
+}
+.admin-nav svg { width: 17px; height: 17px; flex: none; }
+
+.admin-sidebar__footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.5rem;
+  min-width: 0;
+}
+.admin-user__avatar {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--ink-900);
+  background: linear-gradient(135deg, var(--amber-soft), var(--amber));
+}
+.admin-user__info { min-width: 0; line-height: 1.25; }
+.admin-user__name {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-user__mail {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Barra superior, solo visible en pantallas chicas */
+.admin-topbar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(11, 9, 16, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ==================== 3. ENCABEZADO DE CADA PÁGINA ======================= */
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.admin-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  margin: 0;
+}
+.admin-head p { margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.93rem; }
+.admin-head__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* ===================== 4. TARJETAS DE NÚMEROS ============================ */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat {
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--ink-700), var(--ink-800));
+}
+.stat__label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  display: block;
+  margin-bottom: 0.4rem;
+}
+.stat__value {
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  line-height: 1;
+  color: var(--text);
+}
+.stat__value.is-amber { color: var(--amber); }
+.stat__value.is-low { color: #ff9d92; }
+.stat__hint { display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-dim); }
+
+/* Bloques de contenido del resumen */
+.panel {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.022);
+  padding: 1.35rem 1.4rem;
+  margin-bottom: 1.5rem;
+}
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.panel__head h2 { font-size: 1.02rem; margin: 0; font-weight: 600; }
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.5rem;
+}
+
+.mini-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.mini-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.9rem;
+}
+.mini-list__main { min-width: 0; }
+.mini-list__title { display: block; font-weight: 500; }
+.mini-list__sub { display: block; font-size: 0.79rem; color: var(--text-dim); }
+
+/* ============================ 5. TABLAS ================================= */
+
+/* El contenedor scrollea solo cuando la tabla no entra. La página nunca. */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-table th {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  vertical-align: middle;
+}
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table tbody tr:hover { background: rgba(255, 255, 255, 0.028); }
+
+.cell-title { font-weight: 600; color: var(--text); }
+.cell-sub { display: block; font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem; }
+.cell-num { font-variant-numeric: tabular-nums; }
+.cell-actions { white-space: nowrap; text-align: right; }
+.cell-actions .btn { margin-left: 0.35rem; }
+
+.row-actions { display: flex; gap: 0.35rem; justify-content: flex-end; }
+
+/* Botón chiquito para las acciones de cada fila */
+.btn--icon {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+  font-size: 0.86rem;
+  color: var(--text-dim);
+}
+.pagination__buttons { display: flex; gap: 0.5rem; }
+
+/* ============================ 6. MODALES ================================ */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(5, 4, 8, 0.72);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.18s var(--ease);
+}
+.modal[hidden] { display: none; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal__box {
+  width: min(100%, 640px);
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(160deg, var(--ink-700), var(--ink-800));
+  box-shadow: var(--shadow-lift);
+  padding: 1.5rem;
+}
+.modal__box--sm { width: min(100%, 440px); }
+
+.modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.modal__head h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.modal__head p { margin: 0.25rem 0 0; font-size: 0.86rem; color: var(--text-dim); }
+
+.modal__close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.modal__close:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); }
+
+.modal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Formulario dentro del modal */
+.admin-form { display: grid; gap: 1rem; }
+.admin-form .form-grid { gap: 1rem; }
+.admin-form textarea.input { min-height: 92px; resize: vertical; font-family: inherit; }
+
+.form-hint { font-size: 0.78rem; color: var(--text-dim); margin: 0.15rem 0 0; }
+
+/* Lista de datos dentro del modal de detalle */
+.detail-list { display: grid; gap: 0.75rem; margin: 0; }
+.detail-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 130px) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.detail-list dt {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.detail-list dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ======================= 7. AVISOS FLOTANTES ============================= */
+
+.toast-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(100% - 2rem, 380px);
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: var(--ink-700);
+  box-shadow: var(--shadow-lift);
+  font-size: 0.9rem;
+  animation: toastIn 0.25s var(--ease);
+}
+.toast--ok { border-color: rgba(78, 195, 138, 0.45); background: #16241d; color: #c4f0da; }
+.toast--error { border-color: rgba(226, 87, 76, 0.5); background: #2a1614; color: #ffc9c3; }
+.toast__icon { flex: none; font-weight: 700; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ============================= 8. LOGIN ================================= */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+/* Acá sí queremos el halo cálido: es la cara de entrada. */
+body.admin.login-body::before { display: block; }
+
+.login-card {
+  width: min(100%, 420px);
+  padding: clamp(1.75rem, 5vw, 2.5rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(160deg, var(--ink-700), var(--ink-800));
+  box-shadow: var(--shadow-lift);
+}
+.login-card .brand { justify-content: center; margin-bottom: 1.5rem; }
+.login-card h1 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 0.3rem;
+}
+.login-card__sub {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 1.75rem;
+}
+.login-card__foot {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+
+/* =========================== 9. RESPONSIVE ============================== */
+
+@media (max-width: 900px) {
+  .admin-shell { grid-template-columns: 1fr; }
+
+  .admin-topbar { display: flex; }
+
+  .admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: 260px;
+    height: 100vh;
+    transform: translateX(-105%);
+    transition: transform 0.28s var(--ease);
+    box-shadow: var(--shadow-lift);
+  }
+  .admin-sidebar.is-open { transform: none; }
+
+  /* Fondo oscuro que cubre el contenido cuando el menú está abierto */
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(5, 4, 8, 0.6);
+  }
+  .sidebar-backdrop[hidden] { display: none; }
+
+  .admin-main { padding-top: 1.25rem; }
+}
+
+@media (max-width: 620px) {
+  .admin-head { align-items: flex-start; }
+  .admin-head__actions { width: 100%; }
+  .admin-head__actions .btn { flex: 1 1 auto; }
+  .modal__box { padding: 1.2rem; }
+  .detail-list > div { grid-template-columns: 1fr; gap: 0.1rem; }
+  .modal__foot .btn { flex: 1 1 100%; }
+}
+
+/* El botón de menú se define en styles.css con display:none hasta 760px.
+   Dentro de la barra superior del panel siempre tiene que verse (la barra
+   ya está oculta por encima de 900px). */
+.admin-topbar .nav-toggle { display: inline-flex; }
+
+/* La columna de fecha no se parte en varias líneas. */
+.admin-table .cell-num { white-space: nowrap; }

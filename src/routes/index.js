@@ -4,8 +4,7 @@
  * Acá se van enchufando los routers de cada recurso a medida que avanzamos:
  *   Etapa 2 -> /api/events            (listo)
  *   Etapa 3 -> /api/reservations      (listo)
- *   Etapa 4 -> /api/auth
- *   Etapa 5 -> /api/admin
+ *   Etapa 4 -> /api/auth y /api/admin (listo)
  *   Etapa 6 -> /api/site-content
  */
 
@@ -13,6 +12,8 @@ const express = require('express');
 
 const eventRoutes = require('./eventRoutes');
 const reservationRoutes = require('./reservationRoutes');
+const authRoutes = require('./authRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
@@ -25,7 +26,14 @@ router.get('/health', (req, res) => {
   });
 });
 
+// Rutas públicas
 router.use('/events', eventRoutes);
 router.use('/reservations', reservationRoutes);
+
+// Autenticación
+router.use('/auth', authRoutes);
+
+// Panel privado: adminRoutes aplica requireAuthApi a todo lo que cuelga de acá.
+router.use('/admin', adminRoutes);
 
 module.exports = router;

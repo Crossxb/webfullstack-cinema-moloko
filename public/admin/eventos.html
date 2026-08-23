@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eventos — Panel de El Observatorio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0910">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="admin">
+
+  <div class="admin-topbar">
+    <button class="nav-toggle" id="sidebarToggle" aria-expanded="false" aria-controls="adminSidebar" aria-label="Abrir menú">
+      <span></span>
+    </button>
+    <a class="brand" href="/admin/index.html">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span><span class="brand__name">Panel</span></span>
+    </a>
+    <button class="btn btn--ghost btn--icon" type="button" id="logoutBtnMobile">Salir</button>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <a class="brand" href="/admin/index.html">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Panel privado</span>
+        </span>
+      </a>
+
+      <p class="admin-sidebar__label">Gestión</p>
+      <nav class="admin-nav" aria-label="Secciones del panel">
+        <a href="/admin/index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          Resumen
+        </a>
+        <a href="/admin/eventos.html" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          Eventos
+        </a>
+        <a href="/admin/reservas.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M12 8v1M12 12v1M12 16v1"/></svg>
+          Reservas
+        </a>
+      </nav>
+
+      <p class="admin-sidebar__label">Sitio</p>
+      <nav class="admin-nav" aria-label="Enlaces externos">
+        <a href="/eventos.html" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          Ver la agenda pública
+        </a>
+      </nav>
+
+      <div class="admin-sidebar__footer">
+        <div class="admin-user">
+          <span class="admin-user__avatar" data-admin-initial aria-hidden="true">·</span>
+          <span class="admin-user__info">
+            <span class="admin-user__name" data-admin-name>Cargando...</span>
+            <span class="admin-user__mail" data-admin-email></span>
+          </span>
+        </div>
+        <button class="btn btn--ghost btn--block btn--sm" type="button" id="logoutBtn">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-head">
+        <div>
+          <h1>Eventos</h1>
+          <p>Crear, editar, cancelar y borrar la programación.</p>
+        </div>
+        <div class="admin-head__actions">
+          <button class="btn btn--primary btn--sm" type="button" id="newEventBtn">Nuevo evento</button>
+        </div>
+      </div>
+
+      <form class="filters" id="filtersForm" role="search">
+        <div class="field">
+          <label for="filterStatus">Estado</label>
+          <select class="select" id="filterStatus" name="estado">
+            <option value="">Todos</option>
+            <option value="upcoming">Próximos</option>
+            <option value="finished">Finalizados</option>
+            <option value="cancelled">Cancelados</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filterCategory">Categoría</label>
+          <select class="select" id="filterCategory" name="categoria">
+            <option value="">Todas</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filterSearch">Buscar</label>
+          <input class="input" type="search" id="filterSearch" name="buscar"
+                 placeholder="Título o descripción" maxlength="80">
+        </div>
+
+        <div class="filters__actions">
+          <button class="btn btn--primary btn--sm" type="submit">Filtrar</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="filtersClear">Limpiar</button>
+        </div>
+      </form>
+
+      <p class="results-count" id="resultsCount" role="status" aria-live="polite"></p>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Evento</th>
+              <th>Fecha</th>
+              <th>Categoría</th>
+              <th>Entrada</th>
+              <th>Cupos</th>
+              <th>Estado</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="7" style="padding:2.5rem;text-align:center;color:var(--text-dim)">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== Modal: crear / editar evento ==================== -->
+  <div class="modal" id="eventModal" hidden role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal__box">
+      <div class="modal__head">
+        <div>
+          <h2 id="eventModalTitle">Nuevo evento</h2>
+          <p id="eventModalSub">Los campos con * son obligatorios.</p>
+        </div>
+        <button class="modal__close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+
+      <form class="admin-form" id="eventForm" novalidate>
+        <input type="hidden" name="id" id="eventId">
+
+        <div class="field">
+          <label for="fTitle">Título *</label>
+          <input class="input" type="text" id="fTitle" name="title" maxlength="140" required>
+          <p class="field__error" data-error="title" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="fDescription">Descripción</label>
+          <textarea class="input" id="fDescription" name="description" maxlength="4000" rows="4"></textarea>
+          <p class="field__error" data-error="description" hidden></p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fDate">Fecha *</label>
+            <input class="input" type="date" id="fDate" name="eventDate" required>
+            <p class="field__error" data-error="eventDate" hidden></p>
+          </div>
+          <div class="field">
+            <label for="fTime">Hora</label>
+            <input class="input" type="time" id="fTime" name="eventTime">
+            <p class="field__error" data-error="eventTime" hidden></p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fCategory">Categoría *</label>
+            <select class="select" id="fCategory" name="category" required></select>
+            <p class="field__error" data-error="category" hidden></p>
+          </div>
+          <div class="field">
+            <label for="fStatus">Estado</label>
+            <select class="select" id="fStatus" name="status">
+              <option value="upcoming">Próximo</option>
+              <option value="finished">Finalizado</option>
+              <option value="cancelled">Cancelado</option>
+            </select>
+            <p class="field__error" data-error="status" hidden></p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fPrice">Precio</label>
+            <input class="input" type="number" id="fPrice" name="price" min="0" step="100" value="0" inputmode="decimal">
+            <p class="form-hint">0 = entrada libre.</p>
+            <p class="field__error" data-error="price" hidden></p>
+          </div>
+          <div class="field">
+            <label for="fCapacity">Capacidad</label>
+            <input class="input" type="number" id="fCapacity" name="capacity" min="0" step="1" value="0" inputmode="numeric">
+            <p class="form-hint" id="capacityHint">Cantidad total de lugares.</p>
+            <p class="field__error" data-error="capacity" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fLocation">Lugar</label>
+          <input class="input" type="text" id="fLocation" name="location" maxlength="200"
+                 placeholder="El Observatorio Centro Cultural — Av. Independencia 1665">
+          <p class="field__error" data-error="location" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="fImageUrl">Imagen: dirección externa</label>
+          <input class="input" type="url" id="fImageUrl" name="imageUrl" maxlength="500"
+                 placeholder="https://...">
+          <p class="field__error" data-error="imageUrl" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="fImagePath">Imagen: archivo del sitio</label>
+          <input class="input" type="text" id="fImagePath" name="imagePath" maxlength="300"
+                 placeholder="/assets/mi-foto.jpg">
+          <p class="form-hint">
+            Por ahora hay que subir el archivo a mano a la carpeta <code>uploads/</code> o
+            <code>public/assets/</code>. La subida desde el panel llega en la Etapa 5.
+          </p>
+          <p class="field__error" data-error="imagePath" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="fExtra">Información adicional</label>
+          <textarea class="input" id="fExtra" name="extraInfo" maxlength="2000" rows="3"
+                    placeholder="Llegar 15 minutos antes, se puede pagar en efectivo..."></textarea>
+          <p class="field__error" data-error="extraInfo" hidden></p>
+        </div>
+
+        <p class="notice notice--error" id="eventFormError" role="alert" hidden></p>
+
+        <div class="modal__foot">
+          <button class="btn btn--ghost" type="button" data-close-modal>Cancelar</button>
+          <button class="btn btn--primary" type="submit">
+            <span class="btn__spinner" aria-hidden="true"></span>
+            <span class="btn__label">Guardar evento</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== Modal de confirmación ========================== -->
+  <div class="modal" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal__box modal__box--sm">
+      <div class="modal__head">
+        <div>
+          <h2 id="confirmTitle" data-confirm-title>¿Confirmás?</h2>
+          <p data-confirm-message></p>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-confirm-cancel>Cancelar</button>
+        <button class="btn btn--primary" type="button" data-confirm-accept>Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/admin/js/admin-core.js"></script>
+  <script src="/admin/js/eventos.js"></script>
+</body>
+</html>

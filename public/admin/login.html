@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar al panel — El Observatorio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0910">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="admin login-body">
+
+  <main class="login-page">
+    <div class="login-card">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand__name">El Observatorio</span>
+          <span class="brand__sub">Panel privado</span>
+        </span>
+      </a>
+
+      <h1>Ingresar</h1>
+      <p class="login-card__sub">Solo para el equipo del centro cultural.</p>
+
+      <!-- Aviso de "tu sesión venció", si se llegó acá redirigido -->
+      <p class="notice" id="expiredNotice" hidden>
+        Tu sesión venció por inactividad. Volvé a ingresar.
+      </p>
+
+      <!-- novalidate: preferimos nuestros mensajes en español a los del navegador -->
+      <form class="admin-form" id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">Correo</label>
+          <input class="input" type="email" id="loginEmail" name="email"
+                 autocomplete="username" inputmode="email" maxlength="120"
+                 placeholder="nombre@correo.com" required autofocus>
+          <p class="field__error" data-error="email" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Contraseña</label>
+          <input class="input" type="password" id="loginPassword" name="password"
+                 autocomplete="current-password" maxlength="200" required>
+          <p class="field__error" data-error="password" hidden></p>
+        </div>
+
+        <p class="notice notice--error" id="loginError" role="alert" hidden></p>
+
+        <button class="btn btn--primary btn--block" type="submit" id="loginSubmit">
+          <span class="btn__spinner" aria-hidden="true"></span>
+          <span class="btn__label">Ingresar</span>
+        </button>
+      </form>
+
+      <p class="login-card__foot">
+        ¿Todavía no hay ninguna cuenta? Se crea desde la terminal del servidor con
+        <code>npm run create-admin</code>.<br>
+        <a href="/">Volver al sitio</a>
+      </p>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/admin/js/admin-core.js"></script>
+  <script src="/admin/js/login.js"></script>
+</body>
+</html>

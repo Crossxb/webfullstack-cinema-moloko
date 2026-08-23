@@ -3,25 +3,39 @@
  *
  * Acá se arma la "cadena de montaje" por la que pasa cada pedido:
  *   1. Middlewares generales (leer JSON, seguridad básica, logs).
- *   2. Archivos estáticos (HTML, CSS, JS, imágenes).
- *   3. Rutas de la API.
- *   4. Manejo de 404 y errores.
+ *   2. Sesiones (solo en /api y /admin, que son las únicas que las necesitan).
+ *   3. Puerta del panel: /admin/*.html exige sesión, salvo el login.
+ *   4. Archivos estáticos (HTML, CSS, JS, imágenes).
+ *   5. Rutas de la API.
+ *   6. Manejo de 404 y errores.
  *
- * El orden importa: Express prueba cada capa de arriba hacia abajo.
+ * El orden importa: Express prueba cada capa de arriba hacia abajo. Que el
+ * paso 3 esté ANTES del 4 es lo que impide que express.static entregue una
+ * página del panel sin pedir sesión.
  */
 
 const express = require('express');
-const path = require('path');
+const session = require('express-session');
 
 const config = require('./utils/config');
 const apiRoutes = require('./routes');
+const SqliteSessionStore = require('./services/sessionStore');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const {
+  requireAuthPage, redirectIfAuthenticated, sendAdminPage
+} = require('./middleware/requireAuth');
 
 const app = express();
 
 // Express agrega por defecto una cabecera que revela la tecnología usada.
 // Quitarla es una medida mínima de seguridad por oscuridad.
 app.disable('x-powered-by');
+
+// Detrás de un proxy (Nginx, Render...), Express necesita permiso para creerle
+// a las cabeceras X-Forwarded-*. Sin esto no sabría la IP real de quien se
+// conecta —que es lo que usa el freno anti fuerza bruta— ni marcaría la cookie
+// como "secure".
+if (config.trustProxy) app.set('trust proxy', 1);
 
 // Permite leer cuerpos JSON y formularios enviados desde el frontend.
 // El límite evita que alguien mande un cuerpo enorme para tumbar el server.
@@ -39,7 +53,88 @@ if (!config.isProduction) {
   });
 }
 
-// Archivos estáticos del sitio público y del panel.
+/* -------------------------------------------------------------------------
+   Sesiones
+   ------------------------------------------------------------------------- */
+
+if (config.isProduction && config.session.secret.startsWith('cambiar-')) {
+  console.warn('\n  ATENCIÓN: SESSION_SECRET sigue con el valor de ejemplo.');
+  console.warn('  Generá uno propio antes de publicar el sitio:\n');
+  console.warn('    node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"\n');
+}
+
+const sessionMiddleware = session({
+  name: config.session.cookieName,
+  secret: config.session.secret,
+
+  // Sin store propio, express-session guarda todo en memoria: se pierde en
+  // cada reinicio y el paquete avisa que además pierde memoria.
+  store: new SqliteSessionStore(),
+
+  // No reescribir la sesión si no cambió nada.
+  resave: false,
+
+  // No crear sesión para quien todavía no inició sesión. Así una visita
+  // anónima no genera filas en la base ni recibe cookie.
+  saveUninitialized: false,
+
+  // Renueva el vencimiento en cada pedido: mientras trabajás, no te echa.
+  rolling: true,
+
+  cookie: {
+    // El JavaScript de la página NO puede leer esta cookie. Por eso no hace
+    // falta guardar nada en localStorage, y un script inyectado tampoco puede
+    // robarse la sesión.
+    httpOnly: true,
+
+    // La cookie no se manda cuando el pedido viene de otro sitio, salvo al
+    // navegar. Es la defensa básica contra CSRF.
+    sameSite: 'lax',
+
+    // En producción, solo por HTTPS. En desarrollo tiene que ir en false o el
+    // navegador no la guardaría en http://localhost.
+    secure: config.isProduction,
+
+    maxAge: config.session.maxAgeMs,
+    path: '/'
+  }
+});
+
+app.use('/api', sessionMiddleware);
+app.use('/admin', sessionMiddleware);
+
+/* -------------------------------------------------------------------------
+   Puerta del panel administrativo
+   ------------------------------------------------------------------------- */
+
+const adminPages = express.Router();
+
+// La pantalla de login es pública. Si ya hay sesión abierta, no tiene sentido
+// mostrarla: se manda directo al panel.
+adminPages.get(['/login', '/login.html'], redirectIfAuthenticated, sendAdminPage('login.html'));
+
+// El CSS y el JS del panel se sirven sin sesión: no contienen datos, solo la
+// forma de la pantalla. Los datos siempre vienen de /api/admin, que sí exige
+// sesión. next('router') sale de este router y sigue con express.static.
+adminPages.use((req, res, next) => {
+  if (/\.(css|js|map|png|jpe?g|svg|webp|ico|woff2?)$/i.test(req.path)) return next('router');
+  return next();
+});
+
+// De acá para abajo, todo exige sesión.
+adminPages.use(requireAuthPage);
+
+adminPages.get(['/', '/index', '/index.html'], sendAdminPage('index.html'));
+adminPages.get(['/eventos', '/eventos.html'], sendAdminPage('eventos.html'));
+adminPages.get(['/reservas', '/reservas.html'], sendAdminPage('reservas.html'));
+
+app.use('/admin', adminPages);
+
+/* -------------------------------------------------------------------------
+   Archivos estáticos y API
+   ------------------------------------------------------------------------- */
+
+// Archivos estáticos del sitio público y recursos del panel.
 // extensions: ['html'] hace que /eventos funcione igual que /eventos.html.
 app.use(express.static(config.paths.public, {
   extensions: ['html'],

@@ -264,9 +264,237 @@ async function createReservation(input) {
   }
 }
 
+/* =========================================================================
+   A PARTIR DE ACÁ: operaciones del panel administrativo (Etapa 4).
+   Solo se alcanzan a través de /api/admin/reservations, detrás de la sesión.
+   ========================================================================= */
+
+/**
+ * Versión para el panel: acá SÍ van los datos completos.
+ *
+ * La diferencia con toPublicReservation es a propósito. Quien administra
+ * necesita el correo y el teléfono para avisarle a la persona si se cancela
+ * una función; quien tiene el código público, no.
+ */
+function toAdminReservation(row) {
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    publicCode: row.public_code,
+    status: row.status,
+    statusLabel: RESERVATION_STATUS_LABELS[row.status] || row.status,
+    quantity: Number(row.quantity),
+
+    firstName: row.first_name,
+    lastName: row.last_name,
+    fullName: `${row.first_name} ${row.last_name}`,
+    email: row.email,
+    phone: row.phone || null,
+
+    notes: row.notes || null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+
+    event: {
+      id: row.event_id,
+      title: row.event_title,
+      date: row.event_date,
+      time: row.event_time || null,
+      category: row.event_category,
+      status: row.event_status,
+      availableSpots: Number(row.event_available_spots),
+      capacity: Number(row.event_capacity)
+    }
+  };
+}
+
+/** Lista de reservas con filtros y paginación. */
+async function listReservationsForAdmin(filters = {}) {
+  const condiciones = [];
+  const params = [];
+
+  if (filters.eventId) {
+    condiciones.push('r.event_id = ?');
+    params.push(filters.eventId);
+  }
+
+  if (filters.status) {
+    condiciones.push('r.status = ?');
+    params.push(filters.status);
+  }
+
+  if (filters.search) {
+    // Busca por nombre, apellido, correo o código.
+    condiciones.push(`(
+      r.first_name LIKE ? OR r.last_name LIKE ? OR r.email LIKE ?
+      OR r.public_code LIKE ? OR (r.first_name || ' ' || r.last_name) LIKE ?
+    )`);
+    const patron = `%${filters.search}%`;
+    params.push(patron, patron, patron, patron, patron);
+  }
+
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const limit = filters.limit || 25;
+  const offset = filters.offset || 0;
+
+  const filas = await db.all(
+    `${SELECT_WITH_EVENT} ${where}
+     ORDER BY r.created_at DESC, r.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  const { total } = await db.get(
+    `SELECT COUNT(*) AS total FROM reservations r JOIN events e ON e.id = r.event_id ${where}`,
+    params
+  );
+
+  return { items: filas.map(toAdminReservation), total, limit, offset };
+}
+
+/** Una reserva por su id interno. Solo para el panel. */
+async function getByIdForAdmin(id) {
+  const fila = await db.get(`${SELECT_WITH_EVENT} WHERE r.id = ?`, [id]);
+  return toAdminReservation(fila);
+}
+
+/**
+ * Cambia el estado de una reserva y ajusta los cupos del evento.
+ *
+ * --------------------------------------------------------------------------
+ *  El problema que resuelve esta función
+ * --------------------------------------------------------------------------
+ *
+ * Cancelar una reserva tiene que devolver los lugares al evento. Pero si esa
+ * operación se ejecuta dos veces (doble clic, dos pestañas abiertas, la
+ * conexión que reintenta), los lugares se devolverían DOS veces y el evento
+ * terminaría con más cupo del que tiene la sala.
+ *
+ * La defensa es este UPDATE:
+ *
+ *     UPDATE reservations SET status = ? WHERE id = ? AND status = ?
+ *                                                       ^^^^^^^^^^^^
+ *
+ * Solo modifica la fila si todavía está en el estado que leímos. El segundo
+ * intento no encuentra nada que cambiar (changes === 0), corta ahí y nunca
+ * llega a tocar los cupos. Y como todo pasa dentro de una transacción, si algo
+ * falla en el medio no queda ni la reserva cambiada ni el cupo movido.
+ *
+ * Transiciones permitidas:
+ *   pending   -> confirmed   (no mueve cupos: ya estaban descontados)
+ *   pending   -> cancelled   (devuelve cupos)
+ *   confirmed -> pending     (no mueve cupos)
+ *   confirmed -> cancelled   (devuelve cupos)
+ *   cancelled -> pending     (vuelve a tomar cupos, si hay)
+ *   cancelled -> confirmed   (vuelve a tomar cupos, si hay)
+ *   X         -> X           (rechazada: no hay nada que hacer)
+ */
+async function updateReservationStatus(id, nuevoEstado) {
+  return db.withTransaction(async () => {
+    const actual = await db.get(
+      'SELECT id, event_id, quantity, status FROM reservations WHERE id = ?',
+      [id]
+    );
+
+    if (!actual) {
+      throw notFound('No encontramos esa reserva.', { code: 'RESERVATION_NOT_FOUND' });
+    }
+
+    if (actual.status === nuevoEstado) {
+      throw conflict(
+        `La reserva ya está en estado "${RESERVATION_STATUS_LABELS[nuevoEstado] || nuevoEstado}".`,
+        { code: 'SAME_STATUS' }
+      );
+    }
+
+    const estabaActiva = actual.status !== 'cancelled';
+    const quedaActiva = nuevoEstado !== 'cancelled';
+
+    // Paso 1: cambiar el estado, condicionado al estado que leímos.
+    const cambio = await db.run(
+      'UPDATE reservations SET status = ? WHERE id = ? AND status = ?',
+      [nuevoEstado, id, actual.status]
+    );
+
+    if (cambio.changes !== 1) {
+      // Alguien más lo cambió entre nuestra lectura y nuestra escritura.
+      throw conflict(
+        'La reserva cambió de estado mientras la editabas. Actualizá la lista y volvé a intentar.',
+        { code: 'CONCURRENT_UPDATE' }
+      );
+    }
+
+    // Paso 2: mover los cupos, solo si el cambio lo amerita.
+    if (estabaActiva && !quedaActiva) {
+      // Se cancela: devolvemos los lugares, sin pasarnos de la capacidad.
+      await db.run(
+        `UPDATE events
+            SET available_spots = MIN(capacity, available_spots + ?)
+          WHERE id = ?`,
+        [actual.quantity, actual.event_id]
+      );
+    } else if (!estabaActiva && quedaActiva) {
+      // Se reactiva una reserva cancelada: hay que volver a descontar.
+      const descuento = await db.run(
+        `UPDATE events
+            SET available_spots = available_spots - ?
+          WHERE id = ? AND available_spots >= ?`,
+        [actual.quantity, actual.event_id, actual.quantity]
+      );
+
+      if (descuento.changes !== 1) {
+        // No alcanzan los lugares. Lanzar acá deshace también el cambio de
+        // estado del paso 1, porque estamos dentro de la transacción.
+        const evento = await db.get(
+          'SELECT available_spots FROM events WHERE id = ?', [actual.event_id]
+        );
+        throw conflict(
+          `No se puede reactivar la reserva: hacen falta ${actual.quantity} lugares y `
+          + `quedan ${evento ? evento.available_spots : 0}.`,
+          { code: 'NOT_ENOUGH_SPOTS' }
+        );
+      }
+    }
+    // Si no cambió el "estar activa" (pending <-> confirmed), los cupos no se tocan.
+
+    return getByIdForAdmin(id);
+  });
+}
+
+/** Números del resumen del panel. */
+async function getDashboardStats() {
+  const porEstado = await db.all(
+    'SELECT status, COUNT(*) AS total, COALESCE(SUM(quantity), 0) AS lugares FROM reservations GROUP BY status'
+  );
+
+  const base = { pending: 0, confirmed: 0, cancelled: 0 };
+  const lugares = { pending: 0, confirmed: 0, cancelled: 0 };
+  porEstado.forEach((f) => {
+    base[f.status] = f.total;
+    lugares[f.status] = f.lugares;
+  });
+
+  const recientes = await db.all(`${SELECT_WITH_EVENT} ORDER BY r.id DESC LIMIT 5`);
+
+  return {
+    total: Object.values(base).reduce((a, b) => a + b, 0),
+    byStatus: base,
+    spotsByStatus: lugares,
+    recent: recientes.map(toAdminReservation)
+  };
+}
+
 module.exports = {
+  // Públicas
   createReservation,
   getByPublicCode,
   getByIdempotencyKey,
-  toPublicReservation
+  toPublicReservation,
+  // Administrativas
+  listReservationsForAdmin,
+  getByIdForAdmin,
+  updateReservationStatus,
+  getDashboardStats,
+  toAdminReservation
 };

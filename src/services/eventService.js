@@ -12,6 +12,7 @@
 const db = require('../../database/database');
 const { EVENT_STATUSES, EVENT_STATUS_LABELS } = require('../utils/constants');
 const { today } = require('../utils/validators');
+const { notFound, conflict } = require('../utils/httpError');
 
 // Columnas que la API pública puede devolver. Se listan explícitamente en vez
 // de usar SELECT *, para que agregar una columna interna a la tabla no la
@@ -194,7 +195,7 @@ async function getEventById(id) {
   return mapEvent(row) || null;
 }
 
-/** Cuenta cuántos eventos hay por estado. Lo usará el panel en la Etapa 5. */
+/** Cuenta cuántos eventos hay por estado. Lo usa el resumen del panel. */
 async function countByStatus() {
   const rows = await db.all('SELECT status, COUNT(*) AS total FROM events GROUP BY status');
   const base = Object.fromEntries(EVENT_STATUSES.map((s) => [s, 0]));
@@ -202,10 +203,232 @@ async function countByStatus() {
   return base;
 }
 
+/* =========================================================================
+   A PARTIR DE ACÁ: operaciones del panel administrativo (Etapa 4).
+   Todo esto solo se alcanza a través de /api/admin/events, que está detrás
+   del middleware de sesión. Nada de esto es público.
+   ========================================================================= */
+
+/** Cuántas reservas tiene un evento (de cualquier estado). */
+async function countReservations(eventId) {
+  const fila = await db.get(
+    'SELECT COUNT(*) AS total FROM reservations WHERE event_id = ?',
+    [eventId]
+  );
+  return fila.total;
+}
+
+/**
+ * Listado para el panel: los mismos eventos, más la cantidad de reservas de
+ * cada uno. Así se ve de un vistazo cuáles no se pueden borrar.
+ */
+async function listEventsForAdmin(filters = {}) {
+  const { where, params } = buildWhere(filters);
+  const limit = filters.limit;
+  const offset = filters.offset || 0;
+
+  const rows = await db.all(
+    `SELECT ${PUBLIC_COLUMNS},
+            (SELECT COUNT(*) FROM reservations r WHERE r.event_id = events.id) AS reservations_count,
+            (SELECT COUNT(*) FROM reservations r WHERE r.event_id = events.id AND r.status != 'cancelled') AS active_reservations_count
+       FROM events ${where} ${DEFAULT_ORDER} LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  const { total } = await db.get(`SELECT COUNT(*) AS total FROM events ${where}`, params);
+
+  const items = rows.map((row) => ({
+    ...mapEvent(row),
+    reservationsCount: Number(row.reservations_count),
+    activeReservationsCount: Number(row.active_reservations_count)
+  }));
+
+  return { items, total, limit, offset };
+}
+
+/**
+ * Columnas que el panel puede modificar, y a qué columna de la tabla
+ * corresponde cada una.
+ *
+ * Este mapa es la lista blanca: al armar el UPDATE, los nombres de columna
+ * salen SIEMPRE de acá y jamás de lo que mandó el navegador. Sin esto, alguien
+ * podría intentar modificar columnas que no debería.
+ */
+const UPDATABLE_COLUMNS = {
+  title: 'title',
+  description: 'description',
+  eventDate: 'event_date',
+  eventTime: 'event_time',
+  category: 'category',
+  status: 'status',
+  price: 'price',
+  location: 'location',
+  extraInfo: 'extra_info',
+  imageUrl: 'image_url',
+  imagePath: 'image_path'
+};
+
+/** Crea un evento. available_spots arranca igual a la capacidad. */
+async function createEvent(data) {
+  const resultado = await db.run(
+    `INSERT INTO events
+       (title, description, image_path, image_url, event_date, event_time,
+        category, price, capacity, available_spots, status, location,
+        extra_info, is_sample)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+    [
+      data.title,
+      data.description || '',
+      data.imagePath || null,
+      data.imageUrl || null,
+      data.eventDate,
+      data.eventTime || null,
+      data.category,
+      data.price ?? 0,
+      data.capacity ?? 0,
+      data.capacity ?? 0,          // al crearlo, todos los lugares están libres
+      data.status || 'upcoming',
+      data.location || null,
+      data.extraInfo || null
+    ]
+  );
+
+  return getEventById(resultado.lastID);
+}
+
+/**
+ * Modifica un evento.
+ *
+ * La parte delicada es la capacidad. La tabla guarda dos números:
+ *   capacity        -> cuántos lugares tiene la sala
+ *   available_spots -> cuántos quedan libres
+ * La resta de los dos es cuántos están tomados. Ese número NO se puede perder
+ * al cambiar la capacidad, así que:
+ *
+ *   tomados = capacity_vieja - available_spots_vieja
+ *   available_spots_nueva = capacity_nueva - tomados
+ *
+ * Y si la capacidad nueva es menor que los lugares ya tomados, se rechaza:
+ * bajar de 60 a 10 cuando ya hay 18 reservas dejaría a 8 personas afuera sin
+ * avisarles. Que lo resuelva una persona, no el sistema.
+ *
+ * Todo va dentro de una transacción para que nadie reserve justo en el medio.
+ */
+async function updateEvent(id, patch) {
+  return db.withTransaction(async () => {
+    const actual = await db.get('SELECT * FROM events WHERE id = ?', [id]);
+    if (!actual) {
+      throw notFound('No encontramos ese evento.', { code: 'EVENT_NOT_FOUND' });
+    }
+
+    const tomados = actual.capacity - actual.available_spots;
+
+    const sets = [];
+    const valores = [];
+
+    for (const [campo, columna] of Object.entries(UPDATABLE_COLUMNS)) {
+      if (patch[campo] === undefined) continue;
+      sets.push(`${columna} = ?`);
+      valores.push(patch[campo]);
+    }
+
+    if (patch.capacity !== undefined && patch.capacity !== actual.capacity) {
+      if (patch.capacity < tomados) {
+        throw conflict(
+          `No se puede bajar la capacidad a ${patch.capacity}: ya hay ${tomados} lugares tomados.`,
+          {
+            code: 'CAPACITY_BELOW_RESERVED',
+            details: { capacity: `La capacidad mínima posible es ${tomados}.` }
+          }
+        );
+      }
+      sets.push('capacity = ?', 'available_spots = ?');
+      valores.push(patch.capacity, patch.capacity - tomados);
+    }
+
+    if (sets.length === 0) {
+      return getEventById(id);
+    }
+
+    valores.push(id);
+    await db.run(`UPDATE events SET ${sets.join(', ')} WHERE id = ?`, valores);
+
+    return getEventById(id);
+  });
+}
+
+/**
+ * Borra un evento, pero solo si no tiene reservas.
+ *
+ * Si tiene, se rechaza con un mensaje que explica qué hacer en su lugar
+ * (cancelarlo). Borrarlo arrastraría las reservas por el ON DELETE CASCADE y
+ * la gente se quedaría sin registro de algo que sí reservó.
+ *
+ * La cuenta y el borrado van en una transacción: si no, alguien podría reservar
+ * justo entre las dos operaciones y perderíamos esa reserva.
+ */
+async function deleteEvent(id) {
+  return db.withTransaction(async () => {
+    const evento = await db.get('SELECT id, title FROM events WHERE id = ?', [id]);
+    if (!evento) {
+      throw notFound('No encontramos ese evento.', { code: 'EVENT_NOT_FOUND' });
+    }
+
+    const total = await countReservations(id);
+
+    if (total > 0) {
+      throw conflict(
+        `Este evento tiene ${total} ${total === 1 ? 'reserva' : 'reservas'} y no se puede borrar. `
+        + 'Cambiá su estado a "cancelado": el evento deja de aceptar reservas y las que ya existen se conservan.',
+        { code: 'EVENT_HAS_RESERVATIONS', details: { reservations: total } }
+      );
+    }
+
+    await db.run('DELETE FROM events WHERE id = ?', [id]);
+    return { id, title: evento.title };
+  });
+}
+
+/** Números del resumen del panel. */
+async function getDashboardStats() {
+  const porEstado = await countByStatus();
+
+  const proximos = await db.all(
+    `SELECT ${PUBLIC_COLUMNS} FROM events
+      WHERE status = 'upcoming' AND event_date >= ?
+      ORDER BY event_date ASC, event_time ASC LIMIT 5`,
+    [today()]
+  );
+
+  // Eventos próximos a los que les quedan pocos lugares (15% o menos).
+  const pocosLugares = await db.all(
+    `SELECT ${PUBLIC_COLUMNS} FROM events
+      WHERE status = 'upcoming' AND event_date >= ? AND capacity > 0
+        AND available_spots <= MAX(1, CAST(capacity * 0.15 AS INTEGER))
+      ORDER BY available_spots ASC, event_date ASC LIMIT 5`,
+    [today()]
+  );
+
+  return {
+    total: Object.values(porEstado).reduce((a, b) => a + b, 0),
+    byStatus: porEstado,
+    upcoming: proximos.map(mapEvent),
+    lowAvailability: pocosLugares.map(mapEvent)
+  };
+}
+
 module.exports = {
+  // Públicas
   listEvents,
   getEventById,
   countByStatus,
   markPastEventsAsFinished,
-  mapEvent
+  mapEvent,
+  // Administrativas
+  listEventsForAdmin,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+  countReservations,
+  getDashboardStats
 };

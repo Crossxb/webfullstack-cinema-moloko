@@ -3,7 +3,12 @@
  *
  * Se ejecuta a mano:
  *     npm run db:seed      -> agrega/repone los datos de ejemplo
- *     npm run db:reset     -> borra TODO y vuelve a empezar de cero
+ *     npm run db:reset     -> vacía eventos, reservas y textos, y recarga
+ *                             los ejemplos. NO toca los administradores.
+ *     npm run db:reset -- --include-admins
+ *                          -> además borra los usuarios del panel y sus
+ *                             sesiones. Después hay que volver a correr
+ *                             npm run create-admin.
  *
  * Dos reglas importantes:
  *
@@ -262,19 +267,43 @@ async function insertSiteContent() {
   return { nuevos, total: SITE_CONTENT.length };
 }
 
-async function resetTables() {
-  console.log('  Modo --reset: vaciando todas las tablas...');
+/**
+ * Vacía las tablas de contenido.
+ *
+ * Ojo con lo que NO borra: la tabla admins queda intacta. Si `--reset` se
+ * llevara puesto tu usuario, cada vez que quisieras empezar con datos limpios
+ * te quedarías afuera del panel y tendrías que volver a crear el
+ * administrador. Para borrarlo también hay que pedirlo a propósito con
+ * --include-admins.
+ */
+async function resetTables({ incluirAdmins = false } = {}) {
+  console.log('  Modo --reset: vaciando las tablas de contenido...');
+
   // El orden importa: primero las tablas que dependen de otras.
   await db.run('DELETE FROM reservations');
   await db.run('DELETE FROM events');
   await db.run('DELETE FROM site_content');
-  await db.run('DELETE FROM admins');
+
+  const tablas = ['events', 'reservations', 'site_content'];
+
+  if (incluirAdmins) {
+    console.log('  --include-admins: también se borran los administradores y sus sesiones.');
+    await db.run('DELETE FROM sessions');
+    await db.run('DELETE FROM admins');
+    tablas.push('admins');
+  } else {
+    const admins = await db.get('SELECT COUNT(*) AS n FROM admins');
+    console.log(`  Los administradores NO se tocan (${admins.n} guardados).`);
+  }
+
   // Reinicia los contadores de id para que vuelvan a empezar en 1.
-  await db.run("DELETE FROM sqlite_sequence WHERE name IN ('events','reservations','site_content','admins')");
+  const marcadores = tablas.map(() => '?').join(', ');
+  await db.run(`DELETE FROM sqlite_sequence WHERE name IN (${marcadores})`, tablas);
 }
 
 async function main() {
   const reset = process.argv.includes('--reset');
+  const incluirAdmins = process.argv.includes('--include-admins');
 
   console.log('');
   console.log('  Cargando datos iniciales');
@@ -282,7 +311,7 @@ async function main() {
 
   await db.initialize({ silent: true });
 
-  if (reset) await resetTables();
+  if (reset) await resetTables({ incluirAdmins });
 
   const eventos = await insertSampleEvents();
   const contenido = await insertSiteContent();
