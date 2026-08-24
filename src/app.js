@@ -141,8 +141,34 @@ app.use(express.static(config.paths.public, {
   maxAge: config.isProduction ? '1h' : 0
 }));
 
-// Imágenes subidas desde el panel de administración (se usa desde la Etapa 5).
-app.use('/uploads', express.static(config.paths.uploads, { maxAge: '7d' }));
+// Imágenes subidas desde el panel de administración.
+//
+// Tres cuidados, aunque en uploads/ solo entren archivos ya validados:
+//
+//   · nosniff: le prohíbe al navegador "adivinar" el tipo de un archivo por
+//     su contenido. Sin esto, un archivo servido como imagen pero que por
+//     dentro tuviera HTML podría llegar a ejecutarse como página.
+//   · Content-Disposition: inline junto con una lista blanca de extensiones:
+//     solo se entregan .jpg, .jpeg, .png y .webp. Cualquier otra cosa que
+//     apareciera en la carpeta (por ejemplo copiada a mano) no se sirve.
+//   · index: false y dotfiles: 'ignore': no se lista el contenido de la
+//     carpeta ni se entregan archivos ocultos.
+app.use('/uploads', express.static(config.paths.uploads, {
+  maxAge: '7d',
+  index: false,
+  dotfiles: 'ignore',
+  extensions: false,
+  setHeaders(res, filePath) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'inline');
+    if (!/\.(jpe?g|png|webp)$/i.test(filePath)) {
+      // No se puede cortar la respuesta desde acá, pero sí negarle al
+      // navegador cualquier interpretación del archivo.
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', 'attachment');
+    }
+  }
+}));
 
 // Rutas de la API (todo lo que cuelga de /api).
 app.use('/api', apiRoutes);

@@ -13,6 +13,7 @@ const adminController = require('../controllers/adminController');
 const adminEventController = require('../controllers/adminEventController');
 const adminReservationController = require('../controllers/adminReservationController');
 const { requireAuthApi } = require('../middleware/requireAuth');
+const { singleImage, handleUploadErrors } = require('../middleware/upload');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -27,9 +28,29 @@ router.get('/meta/options', asyncHandler(adminController.getOptions));
 // ---- Eventos ----
 router.get('/events', asyncHandler(adminEventController.listEvents));
 router.post('/events', asyncHandler(adminEventController.createEvent));
+router.get('/events/meta/image-rules', asyncHandler(adminEventController.getImageRules));
 router.get('/events/:id', asyncHandler(adminEventController.getEvent));
 router.put('/events/:id', asyncHandler(adminEventController.updateEvent));
 router.delete('/events/:id', asyncHandler(adminEventController.deleteEvent));
+
+// ---- Imágenes de eventos (Etapa 5) ----
+//
+// Fijate el orden de los middlewares:
+//   requireAuthApi (arriba, en el router.use) -> ¿hay sesión?
+//   singleImage                               -> lee el archivo a memoria
+//   handleUploadErrors                        -> traduce los errores de multer
+//   el controlador                            -> valida el CONTENIDO y guarda
+//
+// Que el candado esté primero es lo que impide que alguien sin sesión llegue
+// siquiera a mandar 5 MB por la red.
+router.post(
+  '/events/:id/image',
+  singleImage,
+  handleUploadErrors,
+  asyncHandler(adminEventController.uploadEventImage)
+);
+
+router.delete('/events/:id/image', asyncHandler(adminEventController.deleteEventImage));
 
 // ---- Reservas ----
 router.get('/reservations', asyncHandler(adminReservationController.listReservations));

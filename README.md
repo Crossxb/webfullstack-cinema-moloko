@@ -3,7 +3,7 @@
 Sitio web full stack para **El Observatorio Centro Cultural** (Santiago del Estero,
 Argentina), con foco en su ciclo de cine **Cinema Moloko**.
 
-> Estado del proyecto: **Etapa 4 de 6 completada.**
+> Estado del proyecto: **Etapa 5 de 6 completada.**
 > El README definitivo se escribe en la Etapa 6.
 
 ---
@@ -16,6 +16,7 @@ Argentina), con foco en su ciclo de cine **Cinema Moloko**.
 | Backend | Node.js + Express.js |
 | Base de datos | SQLite (paquete `sqlite3`) |
 | Autenticación | `bcryptjs` + `express-session` |
+| Subida de archivos | `multer` |
 | Configuración | dotenv |
 
 > **Por qué `bcryptjs` y no `bcrypt`:** los dos hacen exactamente lo mismo y el
@@ -109,7 +110,8 @@ webfullstack-cinema-moloko/
 │   │   ├── eventService.js       Único archivo que escribe SQL sobre eventos
 │   │   ├── reservationService.js Reserva atómica y descuento de cupos
 │   │   ├── adminService.js       Usuarios del panel (bcrypt vive acá)
-│   │   └── sessionStore.js       Guarda las sesiones en SQLite
+│   │   ├── sessionStore.js       Guarda las sesiones en SQLite
+│   │   └── imageService.js       Guarda, reemplaza y borra las imágenes
 │   ├── validators/
 │   │   ├── authValidator.js         Datos del login
 │   │   ├── eventValidator.js        Datos de un evento
@@ -118,7 +120,8 @@ webfullstack-cinema-moloko/
 │   │   ├── errorHandler.js   404 y errores
 │   │   ├── rateLimit.js      Tope de pedidos por IP
 │   │   ├── requireAuth.js    El candado del panel
-│   │   └── loginThrottle.js  Freno anti fuerza bruta
+│   │   ├── loginThrottle.js  Freno anti fuerza bruta
+│   │   └── upload.js         Recepción de archivos con multer
 │   └── utils/
 │       ├── config.js         Lectura del .env
 │       ├── constants.js      Categorías, estados y reglas del formulario
@@ -151,7 +154,7 @@ webfullstack-cinema-moloko/
 │           ├── dashboard.js
 │           ├── eventos.js
 │           └── reservas.js
-└── uploads/              Imágenes subidas desde el panel (Etapa 5)
+└── uploads/              Imágenes subidas desde el panel (ignorada por git)
 ```
 
 ### Cómo se relacionan las capas
@@ -271,6 +274,9 @@ crean desde la terminal con `npm run create-admin`.
 | GET | `/api/admin/events/:id` | Un evento con su cantidad de reservas |
 | PUT | `/api/admin/events/:id` | Modifica un evento |
 | DELETE | `/api/admin/events/:id` | Borra un evento **solo si no tiene reservas** |
+| POST | `/api/admin/events/:id/image` | Sube o reemplaza la imagen (`multipart/form-data`, campo `image`) |
+| DELETE | `/api/admin/events/:id/image` | Le saca la imagen al evento y borra el archivo |
+| GET | `/api/admin/events/meta/image-rules` | Formatos y tamaño máximo permitidos |
 | GET | `/api/admin/reservations` | Listado paginado, con filtros por evento, estado y búsqueda |
 | GET | `/api/admin/reservations/:id` | Una reserva con todos sus datos |
 | PATCH | `/api/admin/reservations/:id/status` | Cambia el estado y ajusta los cupos |
@@ -374,9 +380,46 @@ Error:
 ### Endpoints previstos para etapas siguientes
 
 ```
-Etapa 5   POST   /api/admin/events/:id/image   (subida de archivos con multer)
 Etapa 6   GET    /api/site-content · PUT /api/admin/site-content
 ```
+
+---
+
+## Imágenes de eventos
+
+### `image_path` vs `image_url`
+
+Son dos columnas distintas y no se pisan:
+
+| Columna | Qué guarda | Quién la escribe |
+|---|---|---|
+| `image_path` | Ruta de un archivo **propio**, ej. `/uploads/ev-8-a3f9c1d02b7e.jpg` | La subida del panel (o, a mano, una ruta `/assets/...`) |
+| `image_url` | Dirección **externa**, ej. una foto alojada en otro sitio | Se escribe a mano en el formulario |
+
+Cuando están las dos, **gana `image_path`**: el archivo propio siempre está,
+la dirección externa puede desaparecer sin aviso. La API expone las dos por
+separado más un campo `image` ya resuelto, que es el que usa el frontend:
+
+```js
+image: row.image_path || row.image_url || null
+```
+
+Si no hay ninguna, `image` viene en `null` y el frontend pone
+`/assets/evento-placeholder.svg`.
+
+**No hizo falta ninguna migración**: las dos columnas existen desde la Etapa 2.
+
+### Cómo se guardan los archivos
+
+- Van a `uploads/`, que está ignorada por git salvo el `.gitkeep`.
+- El nombre lo **inventa el servidor**: `ev-<id>-<12 caracteres al azar><ext>`.
+  El nombre que mandó la persona no se usa nunca, ni siquiera "limpiado".
+- Se escriben con la bandera `wx`, que falla si el archivo ya existe: es
+  imposible pisar la imagen de otro evento.
+- Al reemplazar, la anterior se borra **después** de confirmar que la nueva
+  quedó guardada y que ningún otro evento la está usando.
+- Al borrar un evento, su imagen se borra solo si ningún otro evento apunta al
+  mismo archivo.
 
 ---
 
@@ -518,6 +561,26 @@ curl -X POST http://localhost:3000/api/reservations ^
 **8. Los cupos no se pueden sobrevender** — el evento 3 tiene 7 lugares. Si
 mandás 14 pedidos a la vez, tienen que entrar exactamente 7.
 
+**8b. Las imágenes** — entrá a `/admin/eventos.html`, tocá **Nuevo evento** o
+**Editar**, y usá el bloque "Imagen del evento":
+
+- **Elegir archivo** con un JPG, PNG o WEBP: aparece la vista previa con el
+  nombre y el peso, antes de enviar nada.
+- Probá con un SVG, un HTML o algo de más de 5 MB: lo rechaza en el momento,
+  sin llegar al servidor.
+- Guardá: la miniatura aparece en la tabla y la imagen se ve en el sitio
+  público (`/eventos.html`, `/evento.html?id=N` y la portada).
+- Volvé a editar y subí otra: la anterior desaparece de `uploads/`.
+- Tocá **Quitar imagen** y guardá: vuelve el placeholder.
+
+Y con la API, para saltear el navegador:
+
+```bash
+curl -X POST http://localhost:3000/api/admin/events/1/image -F "image=@foto.jpg"
+```
+
+Sin cookie de sesión tiene que devolver **401**, no importa qué archivo mandes.
+
 **9. El panel exige sesión** — con el navegador cerrado (o en ventana privada),
 entrá a:
 
@@ -631,6 +694,42 @@ Solo `/admin/login.html` se abre sin sesión.
 - **Sin ruta de registro**: los usuarios se crean solo desde la terminal.
 - **En la tabla `sessions` no hay datos personales**: solo el id de sesión, el
   `adminId` y la fecha de vencimiento.
+
+### Seguridad de las imágenes (Etapa 5)
+
+Tres barreras, y las tres hacen falta porque cada una tapa un agujero distinto:
+
+| # | Dónde | Qué controla | Qué NO alcanza a ver |
+|---|---|---|---|
+| 1 | `middleware/upload.js` | Tamaño (5 MB), extensión y `Content-Type` | Los dos últimos los manda el navegador: se pueden falsificar |
+| 2 | `services/imageService.js` | Los **primeros bytes** del archivo | — es la que no se puede engañar |
+| 3 | `routes/adminRoutes.js` | Que haya sesión de administrador | — |
+
+**Por qué la barrera 2 es la que importa.** Un atacante controla el nombre del
+archivo y el `Content-Type`. Renombrar `virus.exe` a `foto.jpg` y declarar
+`image/jpeg` toma dos segundos. Lo que no puede falsificar sin dejar de ser un
+ejecutable es el contenido: todo JPEG real empieza con `FF D8 FF`, todo PNG con
+`89 50 4E 47 0D 0A 1A 0A`, y un WEBP con `RIFF` en los bytes 0-3 **y** `WEBP` en
+los bytes 8-11. Eso se llama "número mágico".
+
+Otras decisiones:
+
+- **`memoryStorage`, no `diskStorage`.** Con `diskStorage`, multer escribe el
+  archivo antes de que podamos revisarlo, así que un `.exe` disfrazado llegaría
+  a tocar el disco aunque después lo borráramos. Con `memoryStorage` el archivo
+  vive en RAM hasta pasar todos los controles.
+- **SVG queda afuera a propósito.** Un SVG es un documento XML que puede llevar
+  `<script>` adentro. Los tres formatos aceptados son imágenes "opacas": el
+  navegador las dibuja y nada más.
+- **El nombre lo inventa el servidor.** Ni siquiera se intenta "limpiar" el que
+  mandó la persona: se descarta entero. Sin nombre de usuario en la ruta, no hay
+  path traversal posible.
+- **`X-Content-Type-Options: nosniff`** en `/uploads`: el navegador no puede
+  "adivinar" el tipo de un archivo por su contenido.
+- **No se puede listar la carpeta** (`index: false`) ni pedir archivos ocultos.
+- **Antes de borrar cualquier archivo** se resuelve la ruta y se comprueba que
+  quede realmente adentro de `uploads/`. Una ruta como
+  `/uploads/../../../etc/passwd` devuelve `null` y no se toca nada.
 
 ### Cómo se evita la sobreventa
 
@@ -755,5 +854,5 @@ antes de publicar el sitio.
 - [x] **Etapa 2** — SQLite, tablas, datos iniciales, API de eventos y listado en el frontend.
 - [x] **Etapa 3** — Sistema de reservas con validaciones y control de capacidad.
 - [x] **Etapa 4** — Autenticación (bcrypt + express-session), CRUD de eventos y moderación de reservas.
-- [ ] **Etapa 5** — Subida de imágenes con multer y mejoras del panel.
+- [x] **Etapa 5** — Subida y gestión de imágenes con multer.
 - [ ] **Etapa 6** — Edición del contenido general, responsive final y README completo.

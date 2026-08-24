@@ -369,7 +369,7 @@ async function updateEvent(id, patch) {
  */
 async function deleteEvent(id) {
   return db.withTransaction(async () => {
-    const evento = await db.get('SELECT id, title FROM events WHERE id = ?', [id]);
+    const evento = await db.get('SELECT id, title, image_path FROM events WHERE id = ?', [id]);
     if (!evento) {
       throw notFound('No encontramos ese evento.', { code: 'EVENT_NOT_FOUND' });
     }
@@ -384,8 +384,62 @@ async function deleteEvent(id) {
       );
     }
 
+    // Se pregunta ANTES de borrar la fila: después ya no se podría saber si
+    // otro evento comparte la misma imagen.
+    const compartida = await countOtherEventsUsingImage(evento.image_path, id);
+
     await db.run('DELETE FROM events WHERE id = ?', [id]);
-    return { id, title: evento.title };
+
+    // La fila se borra acá, pero el ARCHIVO no: eso lo decide el controlador,
+    // fuera de la transacción. Un borrado de archivo no se puede deshacer con
+    // un ROLLBACK, así que nunca va adentro de una.
+    return {
+      id,
+      title: evento.title,
+      imagePath: evento.image_path || null,
+      imageSharedWithOthers: compartida > 0
+    };
+  });
+}
+
+/* ---------------------------- Imágenes (Etapa 5) ------------------------- */
+
+/**
+ * ¿Hay OTROS eventos apuntando a la misma imagen?
+ *
+ * Normalmente no: cada subida genera un nombre único. Pero el panel también
+ * deja escribir la ruta a mano (por ejemplo /assets/foto.jpg), así que dos
+ * eventos podrían compartir archivo. Antes de borrar un archivo del disco hay
+ * que preguntar esto: si otro evento lo usa, se le rompería la imagen.
+ */
+async function countOtherEventsUsingImage(imagePath, exceptId) {
+  if (!imagePath) return 0;
+  const fila = await db.get(
+    'SELECT COUNT(*) AS total FROM events WHERE image_path = ? AND id != ?',
+    [imagePath, exceptId]
+  );
+  return fila.total;
+}
+
+/**
+ * Escribe la nueva ruta de imagen y devuelve cuál era la anterior.
+ *
+ * Devolver la anterior es lo que permite borrarla DESPUÉS, y solo si esta
+ * operación salió bien. El orden importa: primero se guarda el archivo nuevo,
+ * después se actualiza la base, y recién al final se borra el viejo. Si algo
+ * falla en el medio, en el peor caso queda un archivo de más — nunca un
+ * evento apuntando a una imagen que ya no existe.
+ */
+async function setEventImagePath(id, nuevaRuta) {
+  return db.withTransaction(async () => {
+    const actual = await db.get('SELECT id, image_path FROM events WHERE id = ?', [id]);
+    if (!actual) {
+      throw notFound('No encontramos ese evento.', { code: 'EVENT_NOT_FOUND' });
+    }
+
+    await db.run('UPDATE events SET image_path = ? WHERE id = ?', [nuevaRuta, id]);
+
+    return { previousPath: actual.image_path || null };
   });
 }
 
@@ -430,5 +484,8 @@ module.exports = {
   updateEvent,
   deleteEvent,
   countReservations,
-  getDashboardStats
+  getDashboardStats,
+  // Imágenes
+  setEventImagePath,
+  countOtherEventsUsingImage
 };

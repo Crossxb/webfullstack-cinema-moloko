@@ -101,6 +101,13 @@ body > * { position: relative; z-index: 1; }
 
 img { max-width: 100%; display: block; }
 
+/* El atributo hidden tiene que ganarle SIEMPRE.
+   Sin esta regla, el "display: block" de la línea de arriba le gana al
+   "display: none" que el navegador aplica por defecto a [hidden], y una
+   <img hidden> se sigue viendo (como imagen rota). Pasa solo con img,
+   porque es la única etiqueta a la que le forzamos el display. */
+[hidden] { display: none !important; }
+
 a { color: var(--amber); text-decoration: none; transition: color 0.2s var(--ease); }
 a:hover { color: var(--amber-soft); }
 

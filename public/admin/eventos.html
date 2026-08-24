@@ -215,23 +215,62 @@
           <p class="field__error" data-error="location" hidden></p>
         </div>
 
+        <!-- ===================== Imagen del evento ===================== -->
         <div class="field">
-          <label for="fImageUrl">Imagen: dirección externa</label>
-          <input class="input" type="url" id="fImageUrl" name="imageUrl" maxlength="500"
-                 placeholder="https://...">
-          <p class="field__error" data-error="imageUrl" hidden></p>
+          <span class="field__label">Imagen del evento</span>
+
+          <div class="image-picker">
+            <!-- Vista previa: muestra la imagen actual, o la elegida antes de enviarla -->
+            <div class="image-picker__preview" id="imagePreview">
+              <img id="imagePreviewImg" alt="Vista previa de la imagen" hidden>
+              <span class="image-picker__empty" id="imageEmpty">Sin imagen</span>
+            </div>
+
+            <div class="image-picker__side">
+              <!-- El input real queda oculto: el botón de al lado lo dispara.
+                   Así se puede darle el mismo estilo que al resto de los botones. -->
+              <input type="file" id="fImageFile" name="image" class="sr-only"
+                     accept="image/jpeg,image/png,image/webp">
+
+              <div class="image-picker__buttons">
+                <button class="btn btn--ghost btn--sm" type="button" id="pickImageBtn">
+                  Elegir archivo
+                </button>
+                <button class="btn btn--velvet btn--sm" type="button" id="removeImageBtn" hidden>
+                  Quitar imagen
+                </button>
+              </div>
+
+              <p class="image-picker__file" id="imageFileInfo" hidden></p>
+              <p class="form-hint" id="imageRules">JPG, PNG o WEBP. Hasta 5 MB.</p>
+              <p class="field__error" data-error="image" hidden></p>
+            </div>
+          </div>
         </div>
 
         <div class="field">
-          <label for="fImagePath">Imagen: archivo del sitio</label>
-          <input class="input" type="text" id="fImagePath" name="imagePath" maxlength="300"
-                 placeholder="/assets/mi-foto.jpg">
+          <label for="fImageUrl">O una dirección externa</label>
+          <input class="input" type="url" id="fImageUrl" name="imageUrl" maxlength="500"
+                 placeholder="https://...">
           <p class="form-hint">
-            Por ahora hay que subir el archivo a mano a la carpeta <code>uploads/</code> o
-            <code>public/assets/</code>. La subida desde el panel llega en la Etapa 5.
+            Se usa solo si el evento no tiene una imagen subida: el archivo propio tiene prioridad.
           </p>
-          <p class="field__error" data-error="imagePath" hidden></p>
+          <p class="field__error" data-error="imageUrl" hidden></p>
         </div>
+
+        <details class="advanced">
+          <summary>Ruta manual de imagen (avanzado)</summary>
+          <div class="field" style="margin-top:.75rem">
+            <label for="fImagePath">Ruta interna</label>
+            <input class="input" type="text" id="fImagePath" name="imagePath" maxlength="300"
+                   placeholder="/assets/mi-foto.jpg">
+            <p class="form-hint">
+              Para apuntar a un archivo que ya está en <code>public/assets/</code>.
+              Si subís una imagen con el botón de arriba, este campo se actualiza solo.
+            </p>
+            <p class="field__error" data-error="imagePath" hidden></p>
+          </div>
+        </details>
 
         <div class="field">
           <label for="fExtra">Información adicional</label>

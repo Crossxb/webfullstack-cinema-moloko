@@ -96,10 +96,23 @@ window.App = {
    * @param {RequestInit} [options]
    */
   async api(url, options = {}) {
+    // Si el cuerpo es un FormData (subida de archivos), NO hay que poner
+    // Content-Type a mano: el navegador tiene que armarlo él, porque incluye
+    // un "boundary" aleatorio que separa las partes del formulario. Si lo
+    // pisáramos con application/json, el servidor no podría leer el archivo.
+    const esFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
+    const cabeceras = {
+      Accept: 'application/json',
+      ...(options.body && !esFormData ? { 'Content-Type': 'application/json' } : {})
+    };
+
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
       credentials: 'same-origin',
-      ...options
+      ...options,
+      // Va después del spread para que no lo pise, pero respetando lo que
+      // haya mandado quien llama.
+      headers: { ...cabeceras, ...(options.headers || {}) }
     });
 
     let data = null;
@@ -142,11 +155,28 @@ window.App = {
     }).format(Number(valor));
   },
 
-  /** Escapa texto antes de insertarlo en el DOM (evita inyección de HTML). */
+  /**
+   * Escapa texto antes de insertarlo en el DOM.
+   *
+   * OJO con la trampa que había acá antes: se usaba
+   *     div.textContent = texto; return div.innerHTML;
+   * Eso escapa &, < y >, pero NO las comillas. Sirve para meter texto entre
+   * etiquetas, pero no para meterlo DENTRO de un atributo, que es lo que
+   * hacemos todo el tiempo con src="..." y href="...".
+   *
+   * Con aquel método, una dirección como
+   *     https://sitio.com/a.jpg" onerror="alert(1)
+   * cerraba el src y agregaba un atributo onerror de verdad. Escapando
+   * también las comillas, esa cadena queda entera adentro del src y no puede
+   * hacer nada.
+   */
   escape(texto) {
-    const div = document.createElement('div');
-    div.textContent = texto == null ? '' : String(texto);
-    return div.innerHTML;
+    return String(texto == null ? '' : texto)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   },
 
   /**
@@ -159,8 +189,24 @@ window.App = {
   safeUrl(valor, fallback = '') {
     if (!valor) return fallback;
     const url = String(valor).trim();
-    if (url.startsWith('/') && !url.startsWith('//')) return url;
-    if (/^https?:\/\//i.test(url)) return url;
+
+    // Ruta interna del propio sitio (/uploads/..., /assets/...).
+    // Se descarta "//" porque eso ya es otro dominio.
+    if (url.startsWith('/') && !url.startsWith('//')) {
+      return url.includes('"') || url.includes("'") ? fallback : url;
+    }
+
+    // Dirección externa: se normaliza con el propio analizador del navegador.
+    // Eso convierte comillas y espacios en %22 y %20, así que la cadena que
+    // sale ya no puede romper un atributo aunque falle el escapado.
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        return new URL(url).href;
+      } catch {
+        return fallback;
+      }
+    }
+
     return fallback;
   },
 

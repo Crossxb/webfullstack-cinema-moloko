@@ -33,6 +33,22 @@ function isValidHttpUrl(value) {
 }
 
 /**
+ * Devuelve la dirección normalizada por el analizador de URL de Node.
+ *
+ * Normalizar convierte los caracteres raros en su forma segura: una comilla
+ * pasa a %22 y un espacio a %20. Así, aunque después alguien se olvide de
+ * escapar la URL al ponerla en un atributo del HTML, la cadena guardada ya no
+ * puede romperlo. Es una defensa de más, no la principal.
+ */
+function normalizeHttpUrl(value) {
+  try {
+    return new URL(String(value)).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Las rutas de imagen propias tienen que apuntar adentro del sitio.
  * Se rechaza cualquier cosa con ".." para que nadie pueda pedir archivos de
  * otras carpetas del servidor (eso se llama "path traversal").
@@ -185,7 +201,8 @@ function parseEvent(body = {}, modo = 'create') {
     if (imageUrl && !isValidHttpUrl(imageUrl)) {
       errors.imageUrl = 'La dirección de la imagen tiene que empezar con http:// o https://';
     } else {
-      datos.imageUrl = imageUrl;
+      // Se guarda la versión normalizada, no la que escribió la persona.
+      datos.imageUrl = imageUrl ? normalizeHttpUrl(imageUrl) : imageUrl;
     }
   }
 
