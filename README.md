@@ -3,8 +3,13 @@
 Sitio web full stack para **El Observatorio Centro Cultural** (Santiago del Estero,
 Argentina), con foco en su ciclo de cine **Cinema Moloko**.
 
-> Estado del proyecto: **Etapa 5 de 6 completada.**
-> El README definitivo se escribe en la Etapa 6.
+> Estado del proyecto: **las seis etapas están completas.**
+
+El sitio muestra la programación del centro cultural, permite reservar lugar en
+las funciones y tiene un panel privado desde donde se cargan los eventos, se
+moderan las reservas y se editan los textos, teléfonos y enlaces que aparecen
+en las páginas públicas. Todo con HTML, CSS y JavaScript sin frameworks del
+lado del navegador, y Node + Express + SQLite del lado del servidor.
 
 ---
 
@@ -69,6 +74,7 @@ Después abrí <http://localhost:3000> en el navegador, y el panel en
 | `npm run db:seed` | Repone los eventos de ejemplo, sin tocar lo que hayas cargado vos |
 | `npm run db:reset` | Vacía eventos, reservas y textos, y recarga los ejemplos. **No borra los administradores.** |
 | `npm run db:reset -- --include-admins` | Además borra los usuarios del panel y sus sesiones |
+| `npm run db:seed -- --restore-content` | Devuelve los textos del sitio a los valores de fábrica |
 | `npm run create-admin` | Crea un usuario del panel (pregunta por la terminal) |
 
 Para detener el servidor: **Ctrl + C**.
@@ -98,6 +104,7 @@ webfullstack-cinema-moloko/
 │   │   ├── eventRoutes.js        Rutas públicas de eventos
 │   │   ├── reservationRoutes.js  Rutas públicas de reservas
 │   │   ├── authRoutes.js         Login, logout y "¿hay sesión?"
+│   │   ├── siteContentRoutes.js  Lectura pública del contenido del sitio
 │   │   └── adminRoutes.js        Todo /api/admin, detrás del candado
 │   ├── controllers/
 │   │   ├── eventController.js            /api/events
@@ -105,17 +112,21 @@ webfullstack-cinema-moloko/
 │   │   ├── authController.js             /api/auth
 │   │   ├── adminController.js            Resumen del panel
 │   │   ├── adminEventController.js       CRUD de eventos
-│   │   └── adminReservationController.js Moderación de reservas
+│   │   ├── adminReservationController.js Moderación de reservas
+│   │   ├── siteContentController.js      Lectura pública del contenido
+│   │   └── adminSiteContentController.js Edición del contenido
 │   ├── services/
 │   │   ├── eventService.js       Único archivo que escribe SQL sobre eventos
 │   │   ├── reservationService.js Reserva atómica y descuento de cupos
 │   │   ├── adminService.js       Usuarios del panel (bcrypt vive acá)
 │   │   ├── sessionStore.js       Guarda las sesiones en SQLite
-│   │   └── imageService.js       Guarda, reemplaza y borra las imágenes
+│   │   ├── imageService.js       Guarda, reemplaza y borra las imágenes
+│   │   └── siteContentService.js Textos editables del sitio
 │   ├── validators/
 │   │   ├── authValidator.js         Datos del login
 │   │   ├── eventValidator.js        Datos de un evento
-│   │   └── reservationValidator.js  Datos de una reserva
+│   │   ├── reservationValidator.js  Datos de una reserva
+│   │   └── siteContentValidator.js  Textos, teléfonos y URLs del sitio
 │   ├── middleware/
 │   │   ├── errorHandler.js   404 y errores
 │   │   ├── rateLimit.js      Tope de pedidos por IP
@@ -133,27 +144,30 @@ webfullstack-cinema-moloko/
 │   ├── index.html        Portada
 │   ├── eventos.html      Listado con filtros
 │   ├── evento.html       Detalle de un evento + formulario de reserva
-│   ├── contacto.html     Contacto y ubicación (se completa en Etapa 6)
+│   ├── contacto.html     Contacto, redes, horarios y mapa embebido
 │   ├── 404.html
 │   ├── css/styles.css    Hoja de estilos del sitio público
 │   ├── js/
 │   │   ├── main.js       Común a todas las páginas + utilidades (window.App)
 │   │   ├── home.js       Completa "Próxima función" en la portada
 │   │   ├── eventos.js    Listado con filtros
-│   │   └── evento.js     Detalle, formulario de reserva y confirmación
+│   │   ├── evento.js     Detalle, formulario de reserva y confirmación
+│   │   └── site-content.js  Completa los textos editables en las 4 páginas
 │   ├── assets/           Imágenes del sitio
 │   └── admin/            Panel privado
 │       ├── login.html    Pantalla de ingreso
 │       ├── index.html    Resumen
 │       ├── eventos.html  Alta, baja y modificación de eventos
 │       ├── reservas.html Consulta y moderación de reservas
+│       ├── contenido.html Edición de los textos del sitio
 │       ├── css/admin.css Estilos del panel (reutiliza las variables de styles.css)
 │       └── js/
 │           ├── admin-core.js  Sesión, avisos, modales, formularios
 │           ├── login.js
 │           ├── dashboard.js
 │           ├── eventos.js
-│           └── reservas.js
+│           ├── reservas.js
+│           └── contenido.js
 └── uploads/              Imágenes subidas desde el panel (ignorada por git)
 ```
 
@@ -242,6 +256,7 @@ borres la base ni que corras `npm run db:reset`.**
 | POST | `/api/reservations` | Crea una reserva y descuenta los lugares |
 | GET | `/api/reservations/:publicCode` | Una reserva, buscada por su **código público** |
 | GET | `/api/reservations/meta/rules` | Límites del formulario (tope de personas, largos máximos) |
+| GET | `/api/site-content` | Los textos, teléfonos y enlaces editables del sitio |
 
 No existe ninguna ruta pública que liste **todas** las reservas: eso expondría
 nombres, correos y teléfonos de todo el mundo. El listado completo está en
@@ -280,6 +295,9 @@ crean desde la terminal con `npm run create-admin`.
 | GET | `/api/admin/reservations` | Listado paginado, con filtros por evento, estado y búsqueda |
 | GET | `/api/admin/reservations/:id` | Una reserva con todos sus datos |
 | PATCH | `/api/admin/reservations/:id/status` | Cambia el estado y ajusta los cupos |
+| GET | `/api/admin/site-content` | Todo el contenido editable, agrupado y con su metadata |
+| PUT | `/api/admin/site-content` | Guarda varios campos de una vez, dentro de una transacción |
+| PATCH | `/api/admin/site-content/:key` | Cambia un solo campo (por ejemplo, publicarlo u ocultarlo) |
 
 Sin sesión, todas responden **401** con `{ ok: false, code: "UNAUTHORIZED" }`.
 
@@ -377,12 +395,6 @@ Error:
 > El campo `stack` solo aparece cuando `NODE_ENV=development`. En producción
 > nunca se filtran detalles técnicos.
 
-### Endpoints previstos para etapas siguientes
-
-```
-Etapa 6   GET    /api/site-content · PUT /api/admin/site-content
-```
-
 ---
 
 ## Imágenes de eventos
@@ -420,6 +432,125 @@ Si no hay ninguna, `image` viene en `null` y el frontend pone
   quedó guardada y que ningún otro evento la está usando.
 - Al borrar un evento, su imagen se borra solo si ningún otro evento apunta al
   mismo archivo.
+
+---
+
+## Contenido editable del sitio
+
+Los datos del centro cultural cambian: un teléfono nuevo, otro horario, una red
+social distinta. Si esos textos estuvieran escritos dentro del HTML, cada
+cambio necesitaría abrir el código y volver a subir el sitio. Por eso viven en
+la tabla `site_content` y se editan desde **Panel → Contenido**.
+
+### Qué se puede editar
+
+| Sección del panel | Campos |
+|---|---|
+| Identidad y portada | Nombre del espacio, título principal, mensaje de la portada |
+| Textos del sitio | Descripción del centro cultural, presentación de Cinema Moloko |
+| Contacto | Dirección, horarios, teléfono, WhatsApp, correo, información adicional |
+| Redes sociales | Instagram de Cinema Moloko, Instagram del centro, Facebook, otra red |
+| Ubicación y mapa | Enlace de Google Maps, mapa embebido |
+
+Cada campo tiene además un interruptor **Visible / Oculto**. Ocultar no borra:
+el valor queda guardado y deja de viajar al sitio. Sirve, por ejemplo, para
+sacar un teléfono mientras esté fuera de servicio sin tener que volver a
+escribirlo después.
+
+El panel marca con una etiqueta **"sin confirmar"** los datos que no pudieron
+verificarse en una fuente pública. Ver [Datos del centro cultural](#datos-del-centro-cultural).
+
+### Cómo llega al HTML
+
+Cada lugar editable de las páginas públicas lleva un atributo que dice qué
+clave le corresponde. `public/js/site-content.js` pide `/api/site-content` una
+sola vez por página y los completa todos.
+
+| Atributo | Qué hace |
+|---|---|
+| `data-content="clave"` | Reemplaza el **texto** del elemento |
+| `data-content-href="clave"` | Reemplaza el `href` de un enlace |
+| `data-content-src="clave"` | Reemplaza el `src` (solo el mapa embebido) |
+| `data-content-title="clave"` | Título de la portada, con una parte resaltada |
+| `data-content-optional` | Si la clave viene vacía, esconde el elemento |
+| `data-content-block` | Marca el bloque entero que hay que esconder |
+
+Ejemplo real, sacado de `contacto.html`:
+
+```html
+<p data-content-block>
+  <a href="https://wa.me/5493856151122" target="_blank" rel="noopener"
+     data-content-href="whatsapp" data-content-optional>Escribinos por WhatsApp</a>
+</p>
+```
+
+Dos detalles que valen la pena:
+
+- **El texto escrito en el HTML es el respaldo.** Si la API no responde, o si
+  el campo quedó vacío, la página se ve con ese texto en lugar de quedar con un
+  hueco. Por eso conviene dejar ahí algo razonable y no un `<p></p>` vacío.
+- **Todo se escribe con `textContent`, nunca con `innerHTML`.** Si alguien
+  guardara `<script>alert(1)</script>` desde el panel, en la página se ve como
+  texto, no se ejecuta.
+
+En el título de la portada podés marcar con una barra `|` qué parte se resalta
+en ámbar:
+
+```
+Un lugar donde el cine | se comparte
+```
+
+Si no ponés ninguna, se resalta la última palabra.
+
+### Qué NO devuelve el endpoint público
+
+`GET /api/site-content` devuelve un objeto plano `{ clave: valor }` y nada más:
+
+```json
+{ "ok": true, "data": { "address": "...", "phone": "..." }, "meta": { "count": 12 } }
+```
+
+Quedan afuera a propósito las claves ocultas, las que están vacías, y toda la
+metadata interna: etiquetas del panel, textos de ayuda, grupos, fechas de
+modificación y si el dato está confirmado. Eso solo se ve desde
+`/api/admin/site-content`, con sesión abierta.
+
+La respuesta va con `Cache-Control: no-cache` más un ETag. El navegador guarda
+una copia, pero antes de usarla pregunta si cambió, así que un cambio guardado
+en el panel se ve enseguida y aun así casi no hay tráfico repetido.
+
+### Validaciones
+
+Un texto común se guarda tal cual y se escapa al mostrarlo. Las direcciones web
+son otra cosa, porque terminan en un `href` o en el `src` de un `<iframe>`:
+
+- **Solo `https`.** Se rechazan `javascript:`, `data:`, `file:`, `vbscript:`,
+  `blob:`, `about:`, las rutas locales (`/etc/passwd`, `./algo`, `C:\...`),
+  `http://` y las direcciones sin protocolo.
+- **El mapa embebido acepta una sola cosa:** una dirección de
+  `google.com/maps/embed`. Cualquier otro dominio o cualquier otra ruta se
+  rechaza. Meter un `<iframe>` es meter una página entera de otro sitio adentro
+  del nuestro; no es lugar para aceptar lo que sea.
+- El correo tiene que tener forma de correo; el teléfono, solo números y los
+  signos `+ ( ) - .`; los campos de una línea no aceptan saltos de línea.
+- **No se pueden crear claves nuevas desde la API.** Solo se modifican las que
+  ya existen. Tampoco se puede cambiar el *tipo* de un campo: si se pudiera,
+  alguien convertiría un campo `url` en `text` y se saltearía la validación.
+
+Las mismas reglas están escritas dos veces, en
+`src/validators/siteContentValidator.js` (el que manda) y en
+`public/admin/js/contenido.js` (para avisarte antes de enviar el formulario).
+La del navegador es comodidad; la del servidor es la que protege.
+
+### Volver a los textos de fábrica
+
+```bash
+npm run db:seed -- --restore-content
+```
+
+Devuelve los textos del sitio a los valores originales **sin tocar eventos ni
+reservas**. Hay que pedirlo a propósito: un `npm run db:seed` común nunca pisa
+lo que escribiste desde el panel.
 
 ---
 
@@ -624,6 +755,127 @@ Solo `/admin/login.html` se abre sin sesión.
 - **Reactivar** una reserva cancelada: vuelve a descontar. Si el evento se llenó
   mientras tanto, lo rechaza y la reserva queda como estaba.
 
+**13. Editar el contenido del sitio** — en `/admin/contenido.html`:
+
+- Cambiá el **teléfono** y guardá. Abrí `/contacto.html` en otra pestaña: el
+  número nuevo aparece, y el enlace `tel:` también cambió.
+- Borrá los **horarios** (dejá el campo vacío) y guardá. En `/contacto.html`
+  desaparece la tarjeta entera de Horarios, sin dejar un título suelto.
+- Volvé a escribirlos: la tarjeta reaparece.
+- Poné en el **Instagram** una dirección que empiece con `javascript:`,
+  `data:`, `file:` o `http://`. El panel la marca en rojo y **no envía nada**:
+  ni siquiera los otros campos que hayas tocado.
+- Pegá en el **mapa embebido** una dirección de otro sitio: no aparece la vista
+  previa y no deja guardar. Pegá una de `google.com/maps/embed`: aparece el
+  mapa ahí mismo, antes de guardar.
+- Tocá el interruptor **Visible / Oculto** de Facebook y guardá: el enlace
+  desaparece de `/contacto.html`, pero al volver al panel el valor sigue
+  escrito.
+- Escribí `<script>alert(1)</script>` en la descripción del centro y guardá.
+  En la portada se ve **como texto**, no salta ninguna alerta.
+- Tocá **Guardar** tres veces seguidas: se envía un solo pedido.
+- Cerrá la pestaña con cambios sin guardar: el navegador te avisa antes.
+
+Y con la API, para comprobar que el endpoint público no filtra nada:
+
+```bash
+curl http://localhost:3000/api/site-content
+```
+
+Tiene que devolver solo `{ clave: valor }`. Si ahí aparecen `is_published`,
+`updated_at`, `label` o `help`, algo se rompió.
+
+---
+
+## Antes de publicar el sitio
+
+Todo lo que sigue funciona bien en tu computadora tal como está. Estas son las
+cosas que hay que revisar **antes** de poner el sitio en internet.
+
+### 1. `SESSION_SECRET`
+
+Es la clave con la que se firman las cookies de sesión del panel. Si alguien la
+conoce, puede fabricarse una cookie válida y entrar al panel **sin saber
+ninguna contraseña**. Es tan sensible como la contraseña misma.
+
+```bash
+# Generá una propia (48 bytes al azar):
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+- Va en el `.env`, nunca en el código ni en este README.
+- El `.env` está en el `.gitignore`: **no lo subas a git jamás.**
+- El valor de ejemplo (`cambiar-...`) no sirve para publicar. Si arrancás con
+  `NODE_ENV=production` y todavía está ese valor, el servidor te avisa por
+  consola.
+- Si la cambiás, todas las sesiones abiertas se cierran. Es lo esperable, y es
+  lo que hay que hacer si sospechás que se filtró.
+
+### 2. La base de datos SQLite
+
+El archivo `database/observatorio.db` **es** la base de datos entera: eventos,
+reservas con nombres, correos y teléfonos, los hashes de las contraseñas y las
+sesiones abiertas. Quien tenga ese archivo tiene todo eso.
+
+- Está ignorado en `.gitignore`, junto con `observatorio.db-wal` y
+  `observatorio.db-shm`, que son archivos temporales de SQLite y **también
+  pueden contener datos reales**.
+- Si alguna vez se subieron por error, sacarlos del historial:
+
+  ```bash
+  git rm --cached database/observatorio.db database/observatorio.db-wal database/observatorio.db-shm
+  git commit -m "Sacar la base de datos del control de versiones"
+  ```
+
+  Ojo: eso los saca de los commits siguientes, pero **siguen en el historial
+  anterior**. Si el repositorio es público, además hay que cambiar todas las
+  contraseñas del panel.
+- Copia de seguridad: alcanza con copiar el archivo `.db` con el servidor
+  apagado. Es la ventaja de SQLite.
+- Fuera del `.env`, tampoco pongas la base dentro de `public/`: ahí Express
+  serviría el archivo a cualquiera que adivine la URL.
+
+### 3. La carpeta `uploads/`
+
+Guarda las imágenes que se suben desde el panel.
+
+- **No se sube a git**: está ignorada, y con razón — son archivos pesados que
+  no son código.
+- **Hay que respaldarla aparte de la base.** La base guarda el *nombre* del
+  archivo; la carpeta guarda el archivo. Si restaurás una sin la otra, los
+  eventos quedan apuntando a imágenes que no existen.
+- Se sirve como estática con `X-Content-Type-Options: nosniff` y solo se
+  entregan `.jpg`, `.jpeg`, `.png` y `.webp`. Aun así, **no copies archivos a
+  mano dentro de esa carpeta**: los que entran por el panel pasan por una
+  revisión de contenido real (bytes mágicos) que los copiados a mano se saltean.
+- Si desplegás en un servicio con disco efímero (Render, Railway y parecidos),
+  la carpeta se borra en cada despliegue. Ahí hace falta un volumen persistente.
+
+### 4. Cosas del entorno
+
+- `NODE_ENV=production`: apaga los detalles técnicos en los errores y marca la
+  cookie de sesión como `secure` (solo viaja por HTTPS).
+- `TRUST_PROXY=true` **solo** si el sitio corre detrás de un proxy (Nginx,
+  Render, Railway). Sin eso, Express no ve la IP real de quien se conecta y el
+  freno anti fuerza bruta contaría a todo el mundo como una sola persona.
+- Servir el sitio por **HTTPS**. Sin HTTPS la cookie de sesión viaja en claro.
+- Revisá que no queden usuarios de prueba en el panel:
+
+  ```bash
+  npm run create-admin -- --list
+  npm run create-admin -- --deactivate correo@ejemplo.com
+  ```
+
+- Borrá los eventos de ejemplo (los que empiezan con `[EJEMPLO]`) desde el
+  panel, o con `npm run db:reset`, que **no** toca los administradores.
+
+### 5. Chequeo rápido
+
+```bash
+npm audit          # 0 vulnerabilidades
+git status         # que no aparezcan .env, .db, .db-wal, .db-shm ni uploads/
+```
+
 ---
 
 ## Seguridad aplicada
@@ -792,14 +1044,25 @@ Estos valores ya están cargados en la tabla `site_content` con
 
 ### Pendientes de confirmar
 
-Cargados en `site_content` con `is_confirmed = 0`, editables desde el panel en
-la Etapa 6:
+Están cargados en `site_content` con `is_confirmed = 0` y se editan desde
+**Panel → Contenido**, donde aparecen marcados con la etiqueta
+*"sin confirmar"*. Mientras estén vacíos, el sitio esconde esas secciones en
+lugar de mostrar un dato inventado.
 
-- Horarios de atención *(vacío)*.
-- Correo electrónico de contacto *(vacío)*.
-- URL del mapa embebido *(vacío)*.
-- Textos oficiales de presentación del centro y de Cinema Moloko.
-- Fotos reales (hoy hay ilustraciones de ejemplo en `public/assets/`).
+| Falta | Estado hoy | Dónde se completa |
+|---|---|---|
+| Horarios de atención | vacío | Panel → Contenido → Contacto |
+| Correo de contacto | vacío | Panel → Contenido → Contacto |
+| Mapa embebido de Google Maps | vacío | Panel → Contenido → Ubicación |
+| Información de contacto adicional | vacío | Panel → Contenido → Contacto |
+| Otra red social (YouTube, TikTok...) | vacío | Panel → Contenido → Redes |
+| Textos oficiales del centro y de Cinema Moloko | texto provisorio | Panel → Contenido → Textos |
+| Fotos reales | ilustraciones de ejemplo en `public/assets/` | Panel → Eventos |
+
+**Cómo sacar el enlace del mapa embebido:** en Google Maps, buscá el lugar →
+*Compartir* → pestaña *Insertar un mapa* → *Copiar HTML* → de todo ese código,
+pegá en el panel **solo lo que está entre comillas después de `src=`**. Tiene
+que empezar con `https://www.google.com/maps/embed`.
 
 > **Nota sobre Cinema Moloko:** una nota de El Liberal describe el ciclo "Moloko"
 > creado por Marcelo Hoyoz y Gerónimo Martínez, que se proyectaba los miércoles y
@@ -855,4 +1118,4 @@ antes de publicar el sitio.
 - [x] **Etapa 3** — Sistema de reservas con validaciones y control de capacidad.
 - [x] **Etapa 4** — Autenticación (bcrypt + express-session), CRUD de eventos y moderación de reservas.
 - [x] **Etapa 5** — Subida y gestión de imágenes con multer.
-- [ ] **Etapa 6** — Edición del contenido general, responsive final y README completo.
+- [x] **Etapa 6** — Contenido del sitio editable desde el panel, repaso final y este README.

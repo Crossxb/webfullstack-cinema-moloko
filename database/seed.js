@@ -9,6 +9,9 @@
  *                          -> además borra los usuarios del panel y sus
  *                             sesiones. Después hay que volver a correr
  *                             npm run create-admin.
+ *     npm run db:seed -- --restore-content
+ *                          -> devuelve los textos del sitio a los valores de
+ *                             fábrica, sin tocar eventos ni reservas.
  *
  * Dos reglas importantes:
  *
@@ -140,71 +143,137 @@ const SAMPLE_EVENTS = [
 ];
 
 /* -------------------------------------------------------------------------
-   Contenido editable del sitio
+   Contenido editable del sitio (Etapa 6)
+
+   Cada fila es un campo que se edita desde /admin/contenido.html.
+
    is_confirmed = 1  -> dato verificado en una fuente pública
    is_confirmed = 0  -> PENDIENTE: hay que completarlo desde el panel
+   is_published = 1  -> se muestra en el sitio público
+   group_name        -> en qué sección del panel aparece
+
+   IMPORTANTE: el seed maneja la ETIQUETA, el TIPO, el GRUPO y la AYUDA de
+   cada campo. El VALOR y el estado de publicación son del administrador:
+   volver a correr el seed nunca los pisa.
    ------------------------------------------------------------------------- */
 const SITE_CONTENT = [
+  /* --- Identidad --- */
+  {
+    content_key: 'site_name', label: 'Nombre del espacio', type: 'text',
+    group_name: 'identidad', sort_order: 10, is_confirmed: 1, is_published: 1,
+    help: 'Aparece en el pie del sitio y en el título de las páginas.',
+    value: 'El Observatorio Centro Cultural'
+  },
   {
     content_key: 'home_title', label: 'Título principal de la portada', type: 'text',
-    value: 'Un lugar donde el cine se comparte', is_confirmed: 0, sort_order: 10
+    group_name: 'identidad', sort_order: 20, is_confirmed: 0, is_published: 1,
+    help: 'El texto grande que se ve al entrar al sitio. Podés marcar con una barra | '
+      + 'qué parte se resalta en ámbar: "Un lugar donde el cine | se comparte". '
+      + 'Si no ponés ninguna, se resalta la última palabra.',
+    value: 'Un lugar donde el cine | se comparte'
   },
   {
-    content_key: 'home_intro', label: 'Texto de presentación de la portada', type: 'textarea',
+    content_key: 'home_intro', label: 'Mensaje principal de la portada', type: 'textarea',
+    group_name: 'identidad', sort_order: 30, is_confirmed: 0, is_published: 1,
+    help: 'El párrafo que va debajo del título, en la primera pantalla.',
     value: 'El Observatorio es un espacio cultural independiente y autogestivo que se sostiene '
       + 'con el aporte de sus socios. Programamos ciclos de cine, música en vivo, teatro, danza, '
-      + 'talleres y encuentros para juntarnos alrededor de una pantalla, una mesa y una charla.',
-    is_confirmed: 0, sort_order: 20
+      + 'talleres y encuentros para juntarnos alrededor de una pantalla, una mesa y una charla.'
   },
+
+  /* --- Textos --- */
   {
-    content_key: 'about_center', label: 'Descripción del centro cultural', type: 'textarea',
+    content_key: 'about_center', label: 'Descripción general del centro cultural', type: 'textarea',
+    group_name: 'textos', sort_order: 10, is_confirmed: 0, is_published: 1,
+    help: 'Sección "Sobre nosotros" de la portada.',
     value: 'Somos un centro cultural independiente de Santiago del Estero. No dependemos de una '
-      + 'programación oficial: lo que pasa acá lo arma la gente que viene.',
-    is_confirmed: 0, sort_order: 30
+      + 'programación oficial: lo que pasa acá lo arma la gente que viene.'
   },
   {
-    content_key: 'about_moloko', label: 'Descripción de Cinema Moloko', type: 'textarea',
+    content_key: 'about_moloko', label: 'Texto de presentación de Cinema Moloko', type: 'textarea',
+    group_name: 'textos', sort_order: 20, is_confirmed: 0, is_published: 1,
+    help: 'Sección "Cinema Moloko" de la portada.',
     value: 'Cinema Moloko es nuestro ciclo de cine: una noche para ver una película en pantalla '
-      + 'grande, comer algo, quedarse charlando y no salir corriendo cuando terminan los créditos.',
-    is_confirmed: 0, sort_order: 40
+      + 'grande, comer algo, quedarse charlando y no salir corriendo cuando terminan los créditos.'
   },
+
+  /* --- Contacto --- */
   {
     content_key: 'address', label: 'Dirección', type: 'text',
-    value: 'Av. Independencia 1665, Santiago del Estero, Argentina',
-    is_confirmed: 1, sort_order: 50
+    group_name: 'contacto', sort_order: 10, is_confirmed: 1, is_published: 1,
+    help: 'Calle, número y ciudad.',
+    value: 'Av. Independencia 1665, Santiago del Estero, Argentina'
   },
   {
     content_key: 'schedule', label: 'Horarios de atención', type: 'textarea',
-    value: '', is_confirmed: 0, sort_order: 60
+    group_name: 'contacto', sort_order: 20, is_confirmed: 0, is_published: 1,
+    help: 'Si lo dejás vacío, el sitio no muestra la sección de horarios.',
+    value: ''
   },
   {
-    content_key: 'phone', label: 'Teléfono / WhatsApp', type: 'phone',
-    value: '+54 9 3856 15-1122', is_confirmed: 1, sort_order: 70
+    content_key: 'phone', label: 'Teléfono', type: 'phone',
+    group_name: 'contacto', sort_order: 30, is_confirmed: 1, is_published: 1,
+    help: 'Se muestra tal cual lo escribas.',
+    value: '+54 9 3856 15-1122'
+  },
+  {
+    content_key: 'whatsapp', label: 'WhatsApp', type: 'phone',
+    group_name: 'contacto', sort_order: 40, is_confirmed: 1, is_published: 1,
+    help: 'Solo números, con código de país y sin el 15. El sitio arma el enlace wa.me solo.',
+    value: '5493856151122'
   },
   {
     content_key: 'email', label: 'Correo electrónico', type: 'email',
-    value: '', is_confirmed: 0, sort_order: 80
+    group_name: 'contacto', sort_order: 50, is_confirmed: 0, is_published: 1,
+    help: 'Si lo dejás vacío, no aparece el bloque de correo.',
+    value: ''
   },
   {
+    content_key: 'contact_info', label: 'Información de contacto adicional', type: 'textarea',
+    group_name: 'contacto', sort_order: 60, is_confirmed: 0, is_published: 1,
+    help: 'Cualquier aclaración: cómo llegar, dónde estacionar, accesibilidad.',
+    value: ''
+  },
+
+  /* --- Redes --- */
+  {
     content_key: 'instagram_url', label: 'Instagram de Cinema Moloko', type: 'url',
-    value: 'https://www.instagram.com/cinemamoloko/', is_confirmed: 1, sort_order: 90
+    group_name: 'redes', sort_order: 10, is_confirmed: 1, is_published: 1,
+    help: 'Dirección completa, empezando con https://',
+    value: 'https://www.instagram.com/cinemamoloko/'
   },
   {
     content_key: 'instagram_cc_url', label: 'Instagram del centro cultural', type: 'url',
-    value: 'https://www.instagram.com/elobservatoriocc/', is_confirmed: 1, sort_order: 100
+    group_name: 'redes', sort_order: 20, is_confirmed: 1, is_published: 1,
+    help: 'Dirección completa, empezando con https://',
+    value: 'https://www.instagram.com/elobservatoriocc/'
   },
   {
     content_key: 'facebook_url', label: 'Facebook', type: 'url',
-    value: 'https://www.facebook.com/elobservatoriocc', is_confirmed: 1, sort_order: 110
+    group_name: 'redes', sort_order: 30, is_confirmed: 1, is_published: 1,
+    help: 'Dirección completa, empezando con https://',
+    value: 'https://www.facebook.com/elobservatoriocc'
   },
+  {
+    content_key: 'other_social_url', label: 'Otra red social', type: 'url',
+    group_name: 'redes', sort_order: 40, is_confirmed: 0, is_published: 1,
+    help: 'YouTube, TikTok, Spotify... Si lo dejás vacío, no aparece el botón.',
+    value: ''
+  },
+
+  /* --- Ubicación --- */
   {
     content_key: 'maps_url', label: 'Enlace de Google Maps', type: 'url',
-    value: 'https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z',
-    is_confirmed: 1, sort_order: 120
+    group_name: 'ubicacion', sort_order: 10, is_confirmed: 1, is_published: 1,
+    help: 'El que abre la app de mapas. Botón "Cómo llegar".',
+    value: 'https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z'
   },
   {
-    content_key: 'maps_embed_url', label: 'URL del mapa embebido (iframe)', type: 'url',
-    value: '', is_confirmed: 0, sort_order: 130
+    content_key: 'maps_embed_url', label: 'Mapa embebido', type: 'url',
+    group_name: 'ubicacion', sort_order: 20, is_confirmed: 0, is_published: 1,
+    help: 'En Google Maps: Compartir > Insertar un mapa > copiar solo la dirección del src. '
+      + 'Solo se aceptan direcciones de google.com/maps/embed.',
+    value: ''
   }
 ];
 
@@ -246,25 +315,58 @@ async function insertSampleEvents() {
   return { borrados: borrados.changes, insertados: SAMPLE_EVENTS.length };
 }
 
-async function insertSiteContent() {
-  // INSERT OR IGNORE: si la clave ya existe, la deja como está. Así volver a
-  // correr el seed no borra los textos que hayas editado desde el panel.
-  const sql = `
+async function insertSiteContent({ restaurarValores = false } = {}) {
+  // Paso 1: crear las claves que todavía no existan.
+  // INSERT OR IGNORE deja intacta cualquier clave que ya esté, así que volver
+  // a correr el seed nunca pisa lo que escribiste desde el panel.
+  const insertar = `
     INSERT OR IGNORE INTO site_content
-      (content_key, value, label, type, is_confirmed, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?)
+      (content_key, value, label, type, is_confirmed, is_published, group_name, help, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+  // Paso 2: poner al día SOLO la parte que administra el código —la etiqueta,
+  // el tipo, la sección y la ayuda—. El valor y el estado de publicación son
+  // del administrador y no se tocan.
+  const actualizarMetadatos = `
+    UPDATE site_content
+       SET label = ?, type = ?, group_name = ?, help = ?, sort_order = ?
+     WHERE content_key = ?
+  `;
+
+  // Paso 3 (solo con --restore-content): además del metadato, se vuelve a
+  // escribir el VALOR de fábrica. Sirve para deshacer una prueba o para
+  // volver al punto de partida, y por eso hay que pedirlo a propósito: si
+  // pasara siempre, cada npm run db:seed borraría los textos reales.
+  const restaurarValor = `
+    UPDATE site_content
+       SET value = ?, is_published = ?, is_confirmed = ?,
+           updated_at = datetime('now', 'localtime')
+     WHERE content_key = ?
   `;
 
   let nuevos = 0;
   for (const item of SITE_CONTENT) {
-    const res = await db.run(sql, [
-      item.content_key, item.value, item.label,
-      item.type, item.is_confirmed, item.sort_order
+    const res = await db.run(insertar, [
+      item.content_key, item.value, item.label, item.type,
+      item.is_confirmed, item.is_published ?? 1,
+      item.group_name || 'general', item.help || '', item.sort_order
     ]);
     if (res.changes > 0) nuevos += 1;
+
+    await db.run(actualizarMetadatos, [
+      item.label, item.type, item.group_name || 'general',
+      item.help || '', item.sort_order, item.content_key
+    ]);
+
+    if (restaurarValores && res.changes === 0) {
+      await db.run(restaurarValor, [
+        item.value, item.is_published ?? 1, item.is_confirmed, item.content_key
+      ]);
+    }
   }
 
-  return { nuevos, total: SITE_CONTENT.length };
+  return { nuevos, total: SITE_CONTENT.length, restaurados: restaurarValores };
 }
 
 /**
@@ -304,6 +406,7 @@ async function resetTables({ incluirAdmins = false } = {}) {
 async function main() {
   const reset = process.argv.includes('--reset');
   const incluirAdmins = process.argv.includes('--include-admins');
+  const restaurarContenido = process.argv.includes('--restore-content');
 
   console.log('');
   console.log('  Cargando datos iniciales');
@@ -314,13 +417,14 @@ async function main() {
   if (reset) await resetTables({ incluirAdmins });
 
   const eventos = await insertSampleEvents();
-  const contenido = await insertSiteContent();
+  const contenido = await insertSiteContent({ restaurarValores: restaurarContenido });
 
   const totalEventos = await db.get('SELECT COUNT(*) AS n FROM events');
   const totalReservas = await db.get('SELECT COUNT(*) AS n FROM reservations');
 
   console.log(`  Eventos de ejemplo: ${eventos.insertados} insertados (${eventos.borrados} anteriores reemplazados)`);
-  console.log(`  Contenido del sitio: ${contenido.nuevos} claves nuevas de ${contenido.total}`);
+  console.log(`  Contenido del sitio: ${contenido.nuevos} claves nuevas de ${contenido.total}`
+    + (contenido.restaurados ? ' (valores restaurados a los de fábrica)' : ''));
   console.log(`  Total en la base: ${totalEventos.n} eventos, ${totalReservas.n} reservas`);
   console.log('');
   console.log('  Los eventos cargados son DATOS DE EJEMPLO (is_sample = 1).');

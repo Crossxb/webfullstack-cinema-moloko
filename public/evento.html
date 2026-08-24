@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#0b0910">
   <!-- Esta página se arma con los datos de un evento puntual, así que no
        tiene sentido que los buscadores la indexen sin id. -->
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -60,13 +61,14 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom" style="border:0;padding-top:0">
-        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
+        <span>&copy; <span id="year">2026</span> <span data-content="site_name">El Observatorio Centro Cultural</span></span>
         <span><a href="/eventos.html">Ver todos los eventos</a></span>
       </div>
     </div>
   </footer>
 
   <script src="/js/main.js"></script>
+  <script src="/js/site-content.js"></script>
   <script src="/js/evento.js"></script>
 </body>
 </html>

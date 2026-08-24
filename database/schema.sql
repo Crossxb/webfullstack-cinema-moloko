@@ -149,9 +149,22 @@ CREATE TABLE IF NOT EXISTS site_content (
   -- 0 = dato todavía NO confirmado por una fuente oficial del centro cultural.
   is_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_confirmed IN (0, 1)),
 
+  -- 0 = el dato existe en la base pero NO se muestra en el sitio público.
+  -- Sirve para preparar un texto sin publicarlo todavía, o para esconder un
+  -- teléfono sin tener que borrarlo.
+  is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1)),
+
+  -- Sección del panel donde aparece el campo.
+  group_name   TEXT    NOT NULL DEFAULT 'general',
+
+  -- Explicación corta que se muestra debajo del campo en el panel.
+  help         TEXT    NOT NULL DEFAULT '',
+
   sort_order   INTEGER NOT NULL DEFAULT 0,
   updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE INDEX IF NOT EXISTS idx_site_content_group ON site_content (group_name, sort_order);
 
 
 -- ============================ 5. SESSIONS ===================================

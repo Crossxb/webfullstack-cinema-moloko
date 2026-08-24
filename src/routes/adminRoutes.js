@@ -12,6 +12,7 @@ const express = require('express');
 const adminController = require('../controllers/adminController');
 const adminEventController = require('../controllers/adminEventController');
 const adminReservationController = require('../controllers/adminReservationController');
+const adminSiteContentController = require('../controllers/adminSiteContentController');
 const { requireAuthApi } = require('../middleware/requireAuth');
 const { singleImage, handleUploadErrors } = require('../middleware/upload');
 const asyncHandler = require('../utils/asyncHandler');
@@ -56,5 +57,10 @@ router.delete('/events/:id/image', asyncHandler(adminEventController.deleteEvent
 router.get('/reservations', asyncHandler(adminReservationController.listReservations));
 router.get('/reservations/:id', asyncHandler(adminReservationController.getReservation));
 router.patch('/reservations/:id/status', asyncHandler(adminReservationController.updateStatus));
+
+// ---- Contenido del sitio (Etapa 6) ----
+router.get('/site-content', asyncHandler(adminSiteContentController.listContent));
+router.put('/site-content', asyncHandler(adminSiteContentController.updateContent));
+router.patch('/site-content/:key', asyncHandler(adminSiteContentController.patchContent));
 
 module.exports = router;

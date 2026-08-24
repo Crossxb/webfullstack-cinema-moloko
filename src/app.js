@@ -127,6 +127,7 @@ adminPages.use(requireAuthPage);
 adminPages.get(['/', '/index', '/index.html'], sendAdminPage('index.html'));
 adminPages.get(['/eventos', '/eventos.html'], sendAdminPage('eventos.html'));
 adminPages.get(['/reservas', '/reservas.html'], sendAdminPage('reservas.html'));
+adminPages.get(['/contenido', '/contenido.html'], sendAdminPage('contenido.html'));
 
 app.use('/admin', adminPages);
 

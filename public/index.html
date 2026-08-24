@@ -12,6 +12,7 @@
   <meta property="og:description" content="Cine, música, teatro y encuentros culturales en Santiago del Estero.">
   <meta property="og:type" content="website">
 
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -52,13 +53,13 @@
       <div class="container hero__inner">
         <p class="eyebrow">Santiago del Estero, Argentina</p>
 
-        <h1 class="title-xl hero__title">
+        <!-- El texto escrito acá abajo es el respaldo: se ve si la API no
+             responde o si el campo quedó vacío en el panel. -->
+        <h1 class="title-xl hero__title" data-content-title="home_title">
           Un lugar donde el cine
           <span>se comparte</span>
         </h1>
 
-        <!-- Este texto se vuelve editable desde el panel en la Etapa 6.
-             Fuente: nota de El Liberal (marzo 2024). -->
         <p class="lead" data-content="home_intro">
           El Observatorio es un espacio cultural independiente y autogestivo que se
           sostiene con el aporte de sus socios. Programamos ciclos de cine, música en
@@ -73,7 +74,7 @@
         </div>
 
         <div class="hero__meta">
-          <span><strong>Av. Independencia 1665</strong> · Santiago del Estero</span>
+          <span><strong data-content="address">Av. Independencia 1665 · Santiago del Estero</strong></span>
           <span>Entrada a <strong>precios populares</strong></span>
           <span><strong>Club Cultural del Obse</strong> · beneficios para socios</span>
         </div>
@@ -165,8 +166,9 @@
           <h2 class="title-lg">Lo que viene</h2>
         </div>
 
-        <!-- En la Etapa 2 este bloque se completa con datos reales de
-             GET /api/events?status=upcoming&limit=1 -->
+        <!-- home.js reemplaza este bloque con la próxima función real, que sale
+             de GET /api/events?status=upcoming&limit=1. Lo que está escrito acá
+             abajo es lo que se ve si todavía no hay ningún evento cargado. -->
         <div id="featuredEvent" class="reveal">
           <div class="featured">
             <div class="featured__media">
@@ -179,9 +181,8 @@
               </div>
               <h3 class="title-lg" style="font-size:1.8rem">Agenda en preparación</h3>
               <p class="text-muted">
-                Todavía no hay eventos cargados. A partir de la Etapa 2 este bloque
-                muestra automáticamente la próxima función publicada desde el panel
-                de administración.
+                Todavía no hay funciones publicadas. Apenas se cargue una desde el
+                panel, aparece acá con su fecha, su horario y el botón para reservar.
               </p>
               <div class="btn-row" style="margin-top:1.25rem">
                 <a class="btn btn--ghost btn--sm" href="/eventos.html">Ver todos los eventos</a>
@@ -204,7 +205,9 @@
           </p>
           <div class="btn-row">
             <a class="btn btn--primary" href="/eventos.html">Reservar lugar</a>
-            <a class="btn btn--ghost" href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener">Seguirnos en Instagram</a>
+            <a class="btn btn--ghost" href="https://www.instagram.com/cinemamoloko/"
+               target="_blank" rel="noopener"
+               data-content-href="instagram_url" data-content-optional>Seguirnos en Instagram</a>
           </div>
         </div>
       </div>
@@ -229,19 +232,25 @@
           </p>
 
           <div class="social-row">
-            <a href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener" aria-label="Instagram de Cinema Moloko">
+            <a href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener"
+               aria-label="Instagram de Cinema Moloko"
+               data-content-href="instagram_url" data-content-optional>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="5"/>
                 <circle cx="12" cy="12" r="4"/>
                 <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>
               </svg>
             </a>
-            <a href="https://www.facebook.com/elobservatoriocc" target="_blank" rel="noopener" aria-label="Facebook de El Observatorio">
+            <a href="https://www.facebook.com/elobservatoriocc" target="_blank" rel="noopener"
+               aria-label="Facebook de El Observatorio"
+               data-content-href="facebook_url" data-content-optional>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.29-.04-1.27-.12-2.41-.12-2.38 0-4.01 1.45-4.01 4.12v2.3H7.6V13h2.68v8h3.22z"/>
               </svg>
             </a>
-            <a href="https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z" target="_blank" rel="noopener" aria-label="Ubicación en Google Maps">
+            <a href="https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z"
+               target="_blank" rel="noopener" aria-label="Ubicación en Google Maps"
+               data-content-href="maps_url" data-content-optional>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
                 <circle cx="12" cy="10" r="2.6"/>
@@ -263,22 +272,42 @@
         <div>
           <h4>Dónde estamos</h4>
           <ul class="footer-links">
-            <li data-content="address">Av. Independencia 1665</li>
-            <li>Santiago del Estero, Argentina</li>
-            <li data-content="phone"><a href="https://wa.me/5493856151122" target="_blank" rel="noopener">WhatsApp +54 9 3856 15-1122</a></li>
-            <li><span class="pending">Horarios a confirmar</span></li>
+            <li data-content="address">Av. Independencia 1665, Santiago del Estero, Argentina</li>
+
+            <!-- El teléfono y el enlace de WhatsApp van en elementos separados:
+                 data-content reemplaza el TEXTO de un elemento, así que si el
+                 enlace estuviera adentro se borraría al completarlo. -->
+            <li data-content-block>
+              <a href="https://wa.me/5493856151122" target="_blank" rel="noopener"
+                 data-content-href="whatsapp" data-content-optional>Escribinos por WhatsApp</a>
+            </li>
+            <li data-content-block>
+              <a href="tel:+5493856151122"
+                 data-content-href="phone" data-content-optional>
+                <span data-content="phone">+54 9 3856 15-1122</span>
+              </a>
+            </li>
+            <!-- Estos dos arrancan escondidos porque hoy están vacíos en la
+                 base: aparecen solos apenas se completen desde el panel. -->
+            <li data-content-block hidden>
+              <a href="mailto:" data-content-href="email" data-content-optional>
+                <span data-content="email"></span>
+              </a>
+            </li>
+            <li data-content="schedule" data-content-optional data-content-block hidden></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
-        <span>Sitio en construcción · Etapa 4 de 6</span>
+        <span>&copy; <span id="year">2026</span> <span data-content="site_name">El Observatorio Centro Cultural</span></span>
+        <span><a href="/contacto.html">Contacto y ubicación</a></span>
       </div>
     </div>
   </footer>
 
   <script src="/js/main.js"></script>
+  <script src="/js/site-content.js"></script>
   <script src="/js/home.js"></script>
 </body>
 </html>

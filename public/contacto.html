@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contacto y ubicación — El Observatorio Centro Cultural</title>
-  <meta name="description" content="Dónde queda El Observatorio Centro Cultural en Santiago del Estero y cómo contactarnos.">
+  <meta name="description" content="Dónde queda El Observatorio Centro Cultural en Santiago del Estero, cómo llegar y cómo contactarnos.">
+  <meta name="theme-color" content="#0b0910">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,52 +37,108 @@
     </div>
   </header>
 
+  <!--
+    Todo lo que se ve acá abajo sale de la tabla site_content y se edita desde
+    /admin/contenido.html. El texto escrito en el HTML es el respaldo: se usa
+    si la API no responde. Los bloques marcados con data-content-optional
+    desaparecen solos cuando el campo está vacío, así la página nunca queda
+    con un título de sección arriba de la nada.
+  -->
   <main id="contenido">
     <section class="section" id="ubicacion">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Contacto</p>
           <h1 class="title-xl" style="font-size:clamp(2.4rem,6vw,4rem)">Cómo llegar</h1>
+          <p class="lead">
+            Estamos en el centro de Santiago del Estero. Si venís por primera vez,
+            escribinos y te contamos lo que necesites saber antes de la función.
+          </p>
         </div>
 
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+
+          <!-- ------------------------- Dirección ------------------------- -->
           <div class="tile">
             <h3>Dirección</h3>
-            <p data-content="address">Av. Independencia 1665 — Santiago del Estero, Argentina</p>
+            <p data-content="address">Av. Independencia 1665, Santiago del Estero, Argentina</p>
             <div class="btn-row" style="margin-top:1.2rem">
               <a class="btn btn--primary btn--sm"
-                 href="https://maps.app.goo.gl/ehA8JeVU3UwcoS8u7"
-                 target="_blank" rel="noopener">Abrir en Google Maps</a>
+                 href="https://www.google.com/maps/place/El+Observatorio+Centro+Cultural/@-27.8042058,-64.2436501,20z"
+                 target="_blank" rel="noopener"
+                 data-content-href="maps_url" data-content-optional>Abrir en Google Maps</a>
             </div>
           </div>
 
+          <!-- ------------------------- Escribinos ------------------------ -->
           <div class="tile">
             <h3>Escribinos</h3>
-            <p data-content="phone">WhatsApp: <a href="https://wa.me/5493856151122" target="_blank" rel="noopener">+54 9 3856 15-1122</a></p>
-            <p><span class="pending">Correo a confirmar</span></p>
+
+            <p data-content-block>
+              <a href="https://wa.me/5493856151122" target="_blank" rel="noopener"
+                 data-content-href="whatsapp" data-content-optional>Escribinos por WhatsApp</a>
+            </p>
+
+            <p data-content-block>
+              <a href="tel:+5493856151122" data-content-href="phone" data-content-optional>
+                <span data-content="phone">+54 9 3856 15-1122</span>
+              </a>
+            </p>
+
+            <!-- Arranca escondido: hoy el correo está vacío en la base.
+                 Aparece solo apenas se cargue desde el panel. -->
+            <p data-content-block hidden>
+              <a href="mailto:" data-content-href="email" data-content-optional>
+                <span data-content="email"></span>
+              </a>
+            </p>
+
+            <p class="text-muted" style="font-size:.88rem;white-space:pre-line"
+               data-content="contact_info" data-content-optional data-content-block hidden></p>
           </div>
 
+          <!-- --------------------------- Redes --------------------------- -->
           <div class="tile">
             <h3>Redes</h3>
-            <p>
-              <a href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener">Instagram @cinemamoloko</a><br>
-              <a href="https://www.facebook.com/elobservatoriocc" target="_blank" rel="noopener">Facebook El Observatorio</a>
+            <p data-content-block>
+              <a href="https://www.instagram.com/cinemamoloko/" target="_blank" rel="noopener"
+                 data-content-href="instagram_url" data-content-optional>Instagram de Cinema Moloko</a>
+            </p>
+            <p data-content-block>
+              <a href="https://www.instagram.com/elobservatoriocc/" target="_blank" rel="noopener"
+                 data-content-href="instagram_cc_url" data-content-optional>Instagram del centro cultural</a>
+            </p>
+            <p data-content-block>
+              <a href="https://www.facebook.com/elobservatoriocc" target="_blank" rel="noopener"
+                 data-content-href="facebook_url" data-content-optional>Facebook</a>
+            </p>
+            <p data-content-block hidden>
+              <a href="https://example.invalid" target="_blank" rel="noopener"
+                 data-content-href="other_social_url" data-content-optional>Otra red social</a>
             </p>
           </div>
 
-          <div class="tile">
+          <!-- -------------------------- Horarios ------------------------- -->
+          <div class="tile" data-content-block hidden>
             <h3>Horarios</h3>
-            <p><span class="pending">Pendiente de confirmar</span></p>
-            <p class="text-muted" style="font-size:.88rem">
-              Se completa desde el panel de administración en la Etapa 6.
-            </p>
+            <p data-content="schedule" data-content-optional style="white-space:pre-line"></p>
           </div>
         </div>
 
-        <p class="notice" style="margin-top:2rem">
-          El mapa embebido y los datos editables desde el panel se agregan en la
-          <strong>Etapa 6</strong>.
-        </p>
+        <!-- ---------------------- Mapa embebido ------------------------- -->
+        <!--
+          El iframe arranca sin src y escondido. site-content.js le pone la
+          dirección solo si el panel guardó una de google.com/maps/embed: es
+          una página entera de otro sitio metida acá adentro, así que se
+          comprueba dos veces, en el servidor y en el navegador.
+        -->
+        <div class="map-wrap" data-content-block hidden>
+          <iframe class="map-frame"
+                  title="Mapa con la ubicación de El Observatorio Centro Cultural"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  data-content-src="maps_embed_url" data-content-optional></iframe>
+        </div>
       </div>
     </section>
   </main>
@@ -88,12 +146,13 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom" style="border:0;padding-top:0">
-        <span>&copy; <span id="year">2026</span> El Observatorio Centro Cultural</span>
+        <span>&copy; <span id="year">2026</span> <span data-content="site_name">El Observatorio Centro Cultural</span></span>
         <span><a href="/">Volver al inicio</a></span>
       </div>
     </div>
   </footer>
 
   <script src="/js/main.js"></script>
+  <script src="/js/site-content.js"></script>
 </body>
 </html>

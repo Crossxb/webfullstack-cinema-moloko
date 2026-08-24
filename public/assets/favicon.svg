@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="El Observatorio">
+  <!-- El mismo círculo ámbar que usa la marca en el encabezado. -->
+  <defs>
+    <radialGradient id="luz" cx="32%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#ffd479"/>
+      <stop offset="45%" stop-color="#f0a92b"/>
+      <stop offset="100%" stop-color="#8a5a12"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0b0910"/>
+  <circle cx="32" cy="32" r="19" fill="url(#luz)"/>
+</svg>

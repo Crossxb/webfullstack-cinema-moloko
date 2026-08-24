@@ -67,6 +67,32 @@ async function migrateReservations(log) {
   `);
 }
 
+/** Migración 2: columnas nuevas de "site_content" para la Etapa 6. */
+async function migrateSiteContent(log) {
+  const columns = await getColumns('site_content');
+  if (!columns.length) return; // la tabla todavía no existe: la crea schema.sql
+
+  // Las tres se agregan con un valor por defecto constante, que es lo único
+  // que SQLite acepta al sumar una columna NOT NULL a una tabla con datos.
+  // Los registros que ya estaban quedan publicados y en el grupo "general";
+  // el seed les pone el grupo real después, sin pisar sus valores.
+  const nuevas = [
+    ['is_published', "INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0, 1))"],
+    ['group_name', "TEXT NOT NULL DEFAULT 'general'"],
+    ['help', "TEXT NOT NULL DEFAULT ''"]
+  ];
+
+  for (const [nombre, definicion] of nuevas) {
+    if (columns.includes(nombre)) continue;
+    await db.exec(`ALTER TABLE site_content ADD COLUMN ${nombre} ${definicion}`);
+    log(`site_content: columna "${nombre}" agregada`);
+  }
+
+  await db.exec(
+    'CREATE INDEX IF NOT EXISTS idx_site_content_group ON site_content (group_name, sort_order);'
+  );
+}
+
 /**
  * Corre todas las migraciones pendientes.
  * @param {object} [options]
@@ -77,6 +103,7 @@ async function runMigrations({ silent = false } = {}) {
   const log = (texto) => mensajes.push(texto);
 
   await migrateReservations(log);
+  await migrateSiteContent(log);
 
   if (!silent && mensajes.length) {
     console.log('  Migraciones aplicadas:');

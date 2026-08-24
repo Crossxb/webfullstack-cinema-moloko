@@ -5,7 +5,7 @@
  *   Etapa 2 -> /api/events            (listo)
  *   Etapa 3 -> /api/reservations      (listo)
  *   Etapa 4 -> /api/auth y /api/admin (listo)
- *   Etapa 6 -> /api/site-content
+ *   Etapa 6 -> /api/site-content            (listo)
  */
 
 const express = require('express');
@@ -14,6 +14,7 @@ const eventRoutes = require('./eventRoutes');
 const reservationRoutes = require('./reservationRoutes');
 const authRoutes = require('./authRoutes');
 const adminRoutes = require('./adminRoutes');
+const siteContentRoutes = require('./siteContentRoutes');
 
 const router = express.Router();
 
@@ -29,6 +30,7 @@ router.get('/health', (req, res) => {
 // Rutas públicas
 router.use('/events', eventRoutes);
 router.use('/reservations', reservationRoutes);
+router.use('/site-content', siteContentRoutes);
 
 // Autenticación
 router.use('/auth', authRoutes);

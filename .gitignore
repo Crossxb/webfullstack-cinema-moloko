@@ -5,9 +5,15 @@ node_modules/
 .env
 
 # Base de datos SQLite
+#
+# OJO con -wal y -shm: son los archivos laterales del modo WAL, que este
+# proyecto activa en database/database.js. El -wal guarda páginas de datos
+# reales todavía no volcadas al .db —incluidos hashes de contraseña y datos
+# personales de las reservas— así que NUNCA tienen que ir a git.
 database/*.db
-database/*.db-journal
+database/*.db-*
 database/*.sqlite
+database/*.sqlite-*
 
 # Imágenes subidas desde el panel de administración
 uploads/*

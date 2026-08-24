@@ -1243,3 +1243,27 @@ p { margin: 0 0 1em; }
 @media (max-width: 420px) {
   .reserve-summary > div { grid-template-columns: 1fr; gap: 0.1rem; }
 }
+
+/* ==========================================================================
+   Etapa 6 — Mapa embebido de la página de contacto
+   ========================================================================== */
+
+.map-wrap {
+  margin-top: 2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+.map-wrap[hidden] { display: none !important; }
+
+.map-frame {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 0;
+}
+
+@media (max-width: 720px) {
+  .map-frame { height: 300px; }
+}
